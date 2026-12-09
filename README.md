@@ -18,6 +18,9 @@ Anyone can report a need from their phone in **Bangla or English**, and everyone
 </div>
 
 ---
+<img width="1356" height="645" alt="image" src="https://github.com/user-attachments/assets/b241cd10-24e5-4ec0-a2f7-ffeef134d6d5" />
+<img width="237" height="422" alt="image" src="https://github.com/user-attachments/assets/c180a3c1-0d64-4ff9-875f-547633a8f8d2" />
+<img width="468" height="214" alt="image" src="https://github.com/user-attachments/assets/9c8ac2f0-7762-422c-a9a0-96ac553abb4e" />
 
 ## 📱 How the New UI Works
 
