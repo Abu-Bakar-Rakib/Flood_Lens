@@ -10,15 +10,18 @@ Run:
     python api.py
 Then open http://localhost:8000 in your browser.
 """
+import json
 import os
 import time
 from collections import defaultdict
+from typing import Optional
 
-from fastapi import FastAPI, Request
+from fastapi import Body, FastAPI, Header, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from db import delete_report, extend_report, get_archived_reports, resolve_report
 from live_data import add_area, get_all_areas, get_live_status
 from rag_core import add_live_post, answer, map_data
 from satellite import load_sample_facts
@@ -49,6 +52,29 @@ MAX_REPORTS_PER_HOUR = 5
 
 class AreaRequest(BaseModel):
     name: str
+
+
+class ResolveRequest(BaseModel):
+    by: str = "reporter"
+
+
+class AdminLoginRequest(BaseModel):
+    password: str = ""
+
+
+class DeleteRequest(BaseModel):
+    password: str = ""
+
+
+def _check_admin(password: str) -> bool:
+    expected = os.environ.get("ADMIN_PASSWORD", "").strip()
+    if not expected:
+        try:
+            with open(os.path.join(BASE, "config.json"), encoding="utf-8") as f:
+                expected = json.load(f).get("admin_password", "")
+        except Exception:
+            expected = ""
+    return bool(expected) and password == expected
 
 
 @app.get("/api/areas")
@@ -145,6 +171,55 @@ def report(req: ReportRequest, request: Request):
         )
     _RATE_LIMIT[ip].append(now)
     return {"ok": True, "record": record, "total_live_posts": len(map_data())}
+
+
+@app.post("/api/report/{report_id}/resolve")
+def resolve_report_api(report_id: str, req: Optional[ResolveRequest] = Body(default=None)):
+    """Mark a live report as resolved and move it to the archive."""
+    by = req.by if req else "reporter"
+    updated = resolve_report(report_id, by=by)
+    if updated is None:
+        return JSONResponse(status_code=404, content={"ok": False, "error": "Report not found."})
+    return {"ok": True, "record": updated}
+
+
+@app.post("/api/report/{report_id}/extend")
+def extend_report_api(report_id: str):
+    """Extend an active 48h+ report for another 48 hours."""
+    updated = extend_report(report_id)
+    if updated is None:
+        return JSONResponse(status_code=404, content={"ok": False, "error": "Active report not found."})
+    return {"ok": True, "record": updated}
+
+
+@app.delete("/api/report/{report_id}")
+def delete_report_api(
+    report_id: str,
+    x_admin_password: Optional[str] = Header(default=None, alias="X-Admin-Password"),
+    req: Optional[DeleteRequest] = Body(default=None),
+):
+    """Admin-only: mark a fake/wrong report as deleted."""
+    pwd = (x_admin_password or (req.password if req else "") or "").strip()
+    if not _check_admin(pwd):
+        return JSONResponse(status_code=401, content={"ok": False, "error": "Unauthorized: invalid admin password."})
+    updated = delete_report(report_id)
+    if updated is None:
+        return JSONResponse(status_code=404, content={"ok": False, "error": "Report not found."})
+    return {"ok": True, "record": updated}
+
+
+@app.get("/api/reports/archive")
+def archive_reports_api():
+    """Return all resolved reports, newest first."""
+    return get_archived_reports()
+
+
+@app.post("/api/admin/login")
+def admin_login(req: AdminLoginRequest):
+    """Verify admin password against config.json."""
+    if not _check_admin(req.password.strip()):
+        return JSONResponse(status_code=401, content={"ok": False, "error": "Invalid admin password."})
+    return {"ok": True}
 
 
 @app.post("/api/ask")

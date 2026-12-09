@@ -1,6 +1,6 @@
 """SQLite shared database for FloodLens (built-in sqlite3, zero extra dependencies).
 Stores live reports and custom watched areas in floodlens.db.
-Migrates existing data/live_posts.json and data/areas.json on first startup if tables are empty.
+Supports active / resolved / deleted lifecycle, 48h/72h auto-expiry, and archive.
 """
 import datetime
 import json
@@ -21,6 +21,8 @@ def get_conn():
 
 
 def _parse_dt(ts):
+    if not ts:
+        return None
     for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M"):
         try:
             return datetime.datetime.strptime(ts, fmt)
@@ -29,10 +31,14 @@ def _parse_dt(ts):
     return None
 
 
-def _recompute_status(conn, district, need):
-    """Mark 2+ reports for the same district + need within 24 hours as Confirmed, else Unconfirmed."""
+def _now_str():
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _recompute_verify_status(conn, district, need):
+    """Mark 2+ active reports for the same district + need within 24h as Confirmed, else Unconfirmed."""
     rows = conn.execute(
-        "SELECT id, created_at FROM reports WHERE LOWER(district) = LOWER(?) AND LOWER(need) = LOWER(?)",
+        "SELECT id, created_at FROM reports WHERE status = 'active' AND LOWER(district) = LOWER(?) AND LOWER(need) = LOWER(?)",
         (district, need),
     ).fetchall()
     now = datetime.datetime.now()
@@ -41,11 +47,37 @@ def _recompute_status(conn, district, need):
         dt = _parse_dt(r["created_at"])
         if dt is None or abs((now - dt).total_seconds()) <= 86400:
             recent_ids.append(r["id"])
-    new_status = "Confirmed" if len(recent_ids) >= 2 else "Unconfirmed"
+    v_status = "Confirmed" if len(recent_ids) >= 2 else "Unconfirmed"
     if recent_ids:
         placeholders = ",".join("?" for _ in recent_ids)
-        conn.execute(f"UPDATE reports SET status = ? WHERE id IN ({placeholders})", [new_status, *recent_ids])
-    return new_status
+        conn.execute(f"UPDATE reports SET verify_status = ? WHERE id IN ({placeholders})", [v_status, *recent_ids])
+    return v_status
+
+
+def _row_to_public(r):
+    ref_ts = r["last_confirmed_at"] or r["created_at"]
+    dt = _parse_dt(ref_ts)
+    age_hours = ((datetime.datetime.now() - dt).total_seconds() / 3600.0) if dt else 0.0
+    return {
+        "id": r["id"],
+        "district": r["district"],
+        "upazila": r["upazila"],
+        "need": r["need"],
+        "urgency": r["urgency"],
+        "description": r["description"],
+        "text": r["description"],
+        "status": r["status"],
+        "verify_status": r["verify_status"] or "Unconfirmed",
+        "resolved_at": r["resolved_at"] or "",
+        "resolved_by": r["resolved_by"] or "",
+        "created_at": r["created_at"],
+        "time": r["created_at"],
+        "last_confirmed_at": r["last_confirmed_at"] or r["created_at"],
+        "stale_48h": r["status"] == "active" and age_hours >= 48.0,
+        "lat": r["lat"],
+        "lon": r["lon"],
+        "is_live": True,
+    }
 
 
 def init_db():
@@ -60,13 +92,36 @@ def init_db():
                 urgency TEXT NOT NULL,
                 description TEXT NOT NULL,
                 phone_private TEXT DEFAULT '',
-                status TEXT NOT NULL DEFAULT 'Unconfirmed',
+                status TEXT NOT NULL DEFAULT 'active',
+                verify_status TEXT NOT NULL DEFAULT 'Unconfirmed',
+                resolved_at TEXT DEFAULT '',
+                resolved_by TEXT DEFAULT '',
+                last_confirmed_at TEXT DEFAULT '',
                 created_at TEXT NOT NULL,
                 lat REAL NOT NULL,
                 lon REAL NOT NULL
             )
             """
         )
+        # Safe schema migration for existing floodlens.db
+        cols = {row["name"] for row in conn.execute("PRAGMA table_info(reports)").fetchall()}
+        for col, defn in [
+            ("verify_status", "TEXT NOT NULL DEFAULT 'Unconfirmed'"),
+            ("resolved_at", "TEXT DEFAULT ''"),
+            ("resolved_by", "TEXT DEFAULT ''"),
+            ("last_confirmed_at", "TEXT DEFAULT ''"),
+        ]:
+            if col not in cols:
+                conn.execute(f"ALTER TABLE reports ADD COLUMN {col} {defn}")
+
+        # Normalize any legacy rows where status held Unconfirmed/Confirmed
+        conn.execute(
+            "UPDATE reports SET verify_status = status, status = 'active' WHERE status IN ('Unconfirmed', 'Confirmed')"
+        )
+        conn.execute(
+            "UPDATE reports SET last_confirmed_at = created_at WHERE last_confirmed_at IS NULL OR last_confirmed_at = ''"
+        )
+
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS areas (
@@ -102,32 +157,57 @@ def init_db():
                     need = p.get("need", "")
                     if not district or not need:
                         continue
+                    created = p.get("created_at") or p.get("time") or _now_str()
                     conn.execute(
                         """
                         INSERT OR IGNORE INTO reports
-                            (id, district, upazila, need, urgency, description, phone_private, status, created_at, lat, lon)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            (id, district, upazila, need, urgency, description, phone_private,
+                             status, verify_status, resolved_at, resolved_by, last_confirmed_at, created_at, lat, lon)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 'Unconfirmed', '', '', ?, ?, ?, ?)
                         """,
                         (
-                            p.get("id") or f"live-{uuid.uuid4().hex[:8]}",
+                            p.get("id") or f"rep-{uuid.uuid4().hex[:8]}",
                             district,
                             p.get("upazila", ""),
                             need,
                             p.get("urgency", "medium"),
                             p.get("description") or p.get("text", ""),
                             "",
-                            p.get("status", "Unconfirmed"),
-                            p.get("created_at") or p.get("time", datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+                            created,
+                            created,
                             float(p.get("lat", 0)),
                             float(p.get("lon", 0)),
                         ),
                     )
                     pairs.add((district, need))
                 for d, n in pairs:
-                    _recompute_status(conn, d, n)
+                    _recompute_verify_status(conn, d, n)
             except Exception:
                 pass
         conn.commit()
+
+
+def expire_stale_reports():
+    """Auto-resolve any active report older than 72 hours since last confirmation."""
+    init_db()
+    now = datetime.datetime.now()
+    now_s = now.strftime("%Y-%m-%d %H:%M:%S")
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT id, created_at, last_confirmed_at FROM reports WHERE status = 'active'"
+        ).fetchall()
+        expired_ids = []
+        for r in rows:
+            dt = _parse_dt(r["last_confirmed_at"] or r["created_at"])
+            if dt and (now - dt).total_seconds() >= 72 * 3600:
+                expired_ids.append(r["id"])
+        if expired_ids:
+            placeholders = ",".join("?" for _ in expired_ids)
+            conn.execute(
+                f"UPDATE reports SET status = 'resolved', resolved_at = ?, resolved_by = 'auto-expired' WHERE id IN ({placeholders})",
+                [now_s, *expired_ids],
+            )
+            conn.commit()
 
 
 def get_custom_areas():
@@ -147,65 +227,136 @@ def save_area(name, lat, lon):
         conn.commit()
 
 
-def get_public_reports():
-    """Return all live reports WITHOUT phone_private."""
-    init_db()
+def get_active_reports():
+    """Return all active live reports WITHOUT phone_private (runs 72h auto-expire check)."""
+    expire_stale_reports()
     with get_conn() as conn:
         rows = conn.execute(
             """
-            SELECT id, district, upazila, need, urgency, description, status, created_at, lat, lon
+            SELECT id, district, upazila, need, urgency, description, status, verify_status,
+                   resolved_at, resolved_by, last_confirmed_at, created_at, lat, lon
             FROM reports
+            WHERE status = 'active'
             ORDER BY created_at DESC, rowid DESC
             """
         ).fetchall()
-    return [
-        {
-            "id": r["id"],
-            "district": r["district"],
-            "upazila": r["upazila"],
-            "need": r["need"],
-            "urgency": r["urgency"],
-            "description": r["description"],
-            "text": r["description"],
-            "status": r["status"],
-            "created_at": r["created_at"],
-            "time": r["created_at"],
-            "lat": r["lat"],
-            "lon": r["lon"],
-        }
-        for r in rows
-    ]
+    return [_row_to_public(r) for r in rows]
+
+
+def get_archived_reports():
+    """Return all resolved reports, newest first (WITHOUT phone_private)."""
+    expire_stale_reports()
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, district, upazila, need, urgency, description, status, verify_status,
+                   resolved_at, resolved_by, last_confirmed_at, created_at, lat, lon
+            FROM reports
+            WHERE status = 'resolved'
+            ORDER BY resolved_at DESC, created_at DESC, rowid DESC
+            """
+        ).fetchall()
+    return [_row_to_public(r) for r in rows]
 
 
 def add_report(district, upazila, need, urgency, description, phone_private, lat, lon):
     init_db()
-    rid = f"live-{uuid.uuid4().hex[:8]}"
-    created_at = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    rid = f"rep-{uuid.uuid4().hex[:8]}"
+    now_s = _now_str()
     with get_conn() as conn:
         conn.execute(
             """
             INSERT INTO reports
-                (id, district, upazila, need, urgency, description, phone_private, status, created_at, lat, lon)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'Unconfirmed', ?, ?, ?)
+                (id, district, upazila, need, urgency, description, phone_private,
+                 status, verify_status, resolved_at, resolved_by, last_confirmed_at, created_at, lat, lon)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 'Unconfirmed', '', '', ?, ?, ?, ?)
             """,
-            (rid, district, upazila, need, urgency, description, phone_private, created_at, float(lat), float(lon)),
+            (rid, district, upazila, need, urgency, description, phone_private, now_s, now_s, float(lat), float(lon)),
         )
-        status = _recompute_status(conn, district, need)
+        _recompute_verify_status(conn, district, need)
+        row = conn.execute(
+            """
+            SELECT id, district, upazila, need, urgency, description, status, verify_status,
+                   resolved_at, resolved_by, last_confirmed_at, created_at, lat, lon
+            FROM reports WHERE id = ?
+            """,
+            (rid,),
+        ).fetchone()
         conn.commit()
-    return {
-        "id": rid,
-        "district": district,
-        "upazila": upazila,
-        "need": need,
-        "urgency": urgency,
-        "description": description,
-        "text": description,
-        "status": status,
-        "created_at": created_at,
-        "time": created_at,
-        "lat": float(lat),
-        "lon": float(lon),
-    }
+    return _row_to_public(row)
+
+
+def resolve_report(report_id, by="reporter"):
+    init_db()
+    now_s = _now_str()
+    by_clean = by if by in ("reporter", "admin", "auto-expired") else "reporter"
+    with get_conn() as conn:
+        row = conn.execute("SELECT district, need FROM reports WHERE id = ?", (report_id,)).fetchone()
+        if not row:
+            return None
+        conn.execute(
+            "UPDATE reports SET status = 'resolved', resolved_at = ?, resolved_by = ? WHERE id = ?",
+            (now_s, by_clean, report_id),
+        )
+        _recompute_verify_status(conn, row["district"], row["need"])
+        updated = conn.execute(
+            """
+            SELECT id, district, upazila, need, urgency, description, status, verify_status,
+                   resolved_at, resolved_by, last_confirmed_at, created_at, lat, lon
+            FROM reports WHERE id = ?
+            """,
+            (report_id,),
+        ).fetchone()
+        conn.commit()
+    return _row_to_public(updated)
+
+
+def extend_report(report_id):
+    """Extend an active 48h+ report for another 48 hours."""
+    init_db()
+    now_s = _now_str()
+    with get_conn() as conn:
+        cur = conn.execute(
+            "UPDATE reports SET last_confirmed_at = ? WHERE id = ? AND status = 'active'",
+            (now_s, report_id),
+        )
+        if cur.rowcount == 0:
+            return None
+        updated = conn.execute(
+            """
+            SELECT id, district, upazila, need, urgency, description, status, verify_status,
+                   resolved_at, resolved_by, last_confirmed_at, created_at, lat, lon
+            FROM reports WHERE id = ?
+            """,
+            (report_id,),
+        ).fetchone()
+        conn.commit()
+    return _row_to_public(updated)
+
+
+def delete_report(report_id):
+    """Admin-only soft delete: marks status = 'deleted'."""
+    init_db()
+    now_s = _now_str()
+    with get_conn() as conn:
+        row = conn.execute("SELECT district, need FROM reports WHERE id = ?", (report_id,)).fetchone()
+        if not row:
+            return None
+        conn.execute(
+            "UPDATE reports SET status = 'deleted', resolved_at = ?, resolved_by = 'admin' WHERE id = ?",
+            (now_s, report_id),
+        )
+        _recompute_verify_status(conn, row["district"], row["need"])
+        updated = conn.execute(
+            """
+            SELECT id, district, upazila, need, urgency, description, status, verify_status,
+                   resolved_at, resolved_by, last_confirmed_at, created_at, lat, lon
+            FROM reports WHERE id = ?
+            """,
+            (report_id,),
+        ).fetchone()
+        conn.commit()
+    return _row_to_public(updated)
 
 
 init_db()

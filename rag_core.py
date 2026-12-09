@@ -14,19 +14,22 @@ CURRENT_WORDS = ["current", "today", "now", "ekhon", "ajke", "aaj", "live",
 
 
 def load_live_posts():
-    """Posts added during a live flood via POST /api/report from SQLite. No restart needed."""
+    """Active live posts from SQLite. Ignores resolved and deleted reports."""
     try:
-        from db import get_public_reports
-        posts = get_public_reports()
+        from db import get_active_reports
+        posts = get_active_reports()
     except Exception:
         return []
     docs = []
     for p in posts:
+        v_status = p.get("verify_status", "Unconfirmed")
         docs.append({"id": p["id"], "type": "social", "district": p["district"],
                      "upazila": p.get("upazila", ""), "need": p["need"],
-                     "urgency": p["urgency"], "status": p.get("status", "Unconfirmed"),
+                     "urgency": p["urgency"], "status": p.get("status", "active"),
+                     "verify_status": v_status, "stale_48h": p.get("stale_48h", False),
+                     "is_live": True,
                      "lat": p.get("lat", 0), "lon": p.get("lon", 0),
-                     "text": p["description"], "source": f"Live report ({p.get('status', 'Unconfirmed')}) " + p.get("created_at", ""),
+                     "text": p["description"], "source": f"Live report ({v_status}) " + p.get("created_at", ""),
                      "time": p.get("created_at", "")})
     return docs
 
@@ -122,17 +125,20 @@ def confidence(docs):
 def _gemini_answer(query, docs):
     try:
         import requests
-        with open(os.path.join(BASE, "config.json"), encoding="utf-8") as f:
-            cfg = json.load(f)
-        key = cfg.get("gemini_api_key", "").strip()
+        cfg = {}
+        cfg_path = os.path.join(BASE, "config.json")
+        if os.path.exists(cfg_path):
+            with open(cfg_path, encoding="utf-8") as f:
+                cfg = json.load(f)
+        key = os.environ.get("GEMINI_API_KEY", "").strip() or cfg.get("gemini_api_key", "").strip()
         if not key:
             return None
+        model = os.environ.get("GEMINI_MODEL", "").strip() or cfg.get("gemini_model", "gemini-2.0-flash")
         context = "\n".join(f"- [{d['type']}] {d['text']} (source: {d['source']})" for d in docs)
         prompt = (f"Answer in the same language as the question (Bangla/Banglish/English). "
                   f"Use only the context below. If the answer is not in the context, say so.\n\n"
                   f"Question: {query}\n\nContext:\n{context}")
-        url = (f"https://generativelanguage.googleapis.com/v1beta/models/"
-               f"{cfg.get('gemini_model', 'gemini-2.0-flash')}:generateContent?key={key}")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
         r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=30)
         r.raise_for_status()
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
@@ -171,9 +177,9 @@ def answer(query):
             lines.append("REPORTS (2024 sample + live reports):")
         for need, items in needs.items():
             top = items[0]
-            status_tag = f" [{top['status']}]" if top.get("status") else ""
+            v_tag = f" [{top['verify_status']}]" if top.get("verify_status") else ""
             lines.append(f"- {need.upper()}: {top['district']} ({top.get('upazila', '')}) - "
-                         f"{top['urgency']} urgency{status_tag}, {len(items)} report(s). {top['text']}")
+                         f"{top['urgency']} urgency{v_tag}, {len(items)} report(s). {top['text']}")
         sat = [d for d in docs if d["type"] == "satellite"]
         if sat:
             lines.append(f"Satellite: {sat[0]['text']}")
@@ -184,13 +190,16 @@ def answer(query):
 
 
 def map_data():
-    """Needs grouped for the Leaflet map: 2024 sample + live reports from SQLite."""
+    """Needs grouped for the Leaflet map: 2024 sample + active live reports from SQLite."""
     out = []
     for d in DOCS + load_live_posts():
         if d["type"] == "social":
             out.append({"id": d["id"], "district": d["district"], "upazila": d.get("upazila", ""),
                         "need": d["need"], "urgency": d["urgency"],
-                        "status": d.get("status", "Confirmed"),
+                        "status": d.get("status", "active"),
+                        "verify_status": d.get("verify_status", "Confirmed"),
+                        "stale_48h": d.get("stale_48h", False),
+                        "is_live": d.get("is_live", False),
                         "lat": d["lat"], "lon": d["lon"],
                         "text": d["text"], "time": d["time"]})
     return out
