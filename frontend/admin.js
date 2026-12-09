@@ -1,4 +1,5 @@
-let adminPassword = ""; // memory-only, never stored in localStorage
+let adminPassword = "";
+const ADMIN_STORAGE_KEY = "floodlens_admin_token";
 let allReports = [];
 let sortField = "time";
 let sortDesc = true;
@@ -24,16 +25,13 @@ async function api(url, opts = {}) {
 
 function logout() {
   adminPassword = "";
+  localStorage.removeItem(ADMIN_STORAGE_KEY);
   document.getElementById("admin-panel").style.display = "none";
   document.getElementById("login-screen").style.display = "flex";
   document.getElementById("admin-password").value = "";
 }
 
-document.getElementById("login-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const pwd = document.getElementById("admin-password").value;
-  const errBox = document.getElementById("login-error");
-  errBox.textContent = "";
+async function tryLogin(pwd, save = true) {
   const res = await fetch("/api/admin/login", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Admin-Password": pwd },
@@ -42,15 +40,36 @@ document.getElementById("login-form").addEventListener("submit", async (e) => {
   const data = await res.json();
   if (data.ok) {
     adminPassword = pwd;
+    if (save) localStorage.setItem(ADMIN_STORAGE_KEY, pwd);
     document.getElementById("login-screen").style.display = "none";
     document.getElementById("admin-panel").style.display = "block";
     await refreshAll();
-  } else {
-    errBox.textContent = data.error || "Invalid password";
+    return true;
+  }
+  return false;
+}
+
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pwd = document.getElementById("admin-password").value;
+  const errBox = document.getElementById("login-error");
+  errBox.textContent = "";
+  const ok = await tryLogin(pwd, true);
+  if (!ok) {
+    errBox.textContent = "Invalid password";
   }
 });
 
 document.getElementById("logout-btn").addEventListener("click", logout);
+
+(async function restoreSession() {
+  const saved = localStorage.getItem(ADMIN_STORAGE_KEY);
+  if (!saved) return;
+  const ok = await tryLogin(saved, false);
+  if (!ok) {
+    localStorage.removeItem(ADMIN_STORAGE_KEY);
+  }
+})();
 
 async function refreshAll() {
   await Promise.all([

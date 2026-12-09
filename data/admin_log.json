@@ -26,5 +26,173 @@
     "report_id": "banner",
     "action": "announcement",
     "reason": "Active until 2026-12-31"
+  },
+  {
+    "time": "2026-12-09 15:34:31",
+    "admin": "admin",
+    "report_id": "banner",
+    "action": "announcement",
+    "reason": "Inactive until 2026-12-31"
+  },
+  {
+    "time": "2026-12-09 15:43:51",
+    "admin": "admin",
+    "report_id": "127.0.0.1",
+    "action": "block",
+    "reason": "Blocked reporter"
+  },
+  {
+    "time": "2026-12-09 15:43:51",
+    "admin": "admin",
+    "report_id": "127.0.0.1",
+    "action": "block",
+    "reason": "Blocked reporter"
+  },
+  {
+    "time": "2026-12-09 15:43:54",
+    "admin": "admin",
+    "report_id": "127.0.0.1",
+    "action": "unblock",
+    "reason": "Unblocked reporter"
+  },
+  {
+    "time": "2026-12-09 15:44:09",
+    "admin": "admin",
+    "report_id": "rep-e9188fa5",
+    "action": "validate",
+    "reason": ""
+  },
+  {
+    "time": "2026-12-09 15:44:14",
+    "admin": "admin",
+    "report_id": "rep-e9188fa5",
+    "action": "validate",
+    "reason": ""
+  },
+  {
+    "time": "2026-12-09 15:44:15",
+    "admin": "admin",
+    "report_id": "rep-e9188fa5",
+    "action": "validate",
+    "reason": ""
+  },
+  {
+    "time": "2026-12-09 15:44:16",
+    "admin": "admin",
+    "report_id": "rep-10a9c835",
+    "action": "validate",
+    "reason": ""
+  },
+  {
+    "time": "2026-12-09 15:44:23",
+    "admin": "admin",
+    "report_id": "banner",
+    "action": "announcement",
+    "reason": "Inactive until 2026-12-31"
+  },
+  {
+    "time": "2026-12-09 15:44:28",
+    "admin": "admin",
+    "report_id": "banner",
+    "action": "announcement",
+    "reason": "Inactive until 2026-12-31"
+  },
+  {
+    "time": "2026-12-09 15:44:35",
+    "admin": "admin",
+    "report_id": "127.0.0.1",
+    "action": "block",
+    "reason": "Blocked reporter"
+  },
+  {
+    "time": "2026-12-09 15:57:00",
+    "admin": "admin",
+    "report_id": "rep-8888170d",
+    "action": "invalidate",
+    "reason": "Wrong location"
+  },
+  {
+    "time": "2026-12-09 15:57:06",
+    "admin": "admin",
+    "report_id": "rep-8888170d",
+    "action": "invalidate",
+    "reason": "Wrong location"
+  },
+  {
+    "time": "2026-12-09 15:57:10",
+    "admin": "admin",
+    "report_id": "rep-8888170d",
+    "action": "invalidate",
+    "reason": "Wrong location"
+  },
+  {
+    "time": "2026-12-09 15:57:24",
+    "admin": "admin",
+    "report_id": "rep-e9188fa5",
+    "action": "invalidate",
+    "reason": "Duplicate"
+  },
+  {
+    "time": "2026-12-09 15:57:28",
+    "admin": "admin",
+    "report_id": "rep-e9188fa5",
+    "action": "invalidate",
+    "reason": "Duplicate"
+  },
+  {
+    "time": "2026-12-09 15:57:31",
+    "admin": "admin",
+    "report_id": "rep-10a9c835",
+    "action": "invalidate",
+    "reason": "Duplicate"
+  },
+  {
+    "time": "2026-12-09 15:57:43",
+    "admin": "admin",
+    "report_id": "rep-10a9c835",
+    "action": "invalidate",
+    "reason": "Duplicate"
+  },
+  {
+    "time": "2026-12-09 15:57:54",
+    "admin": "admin",
+    "report_id": "rep-8888170d",
+    "action": "delete",
+    "reason": ""
+  },
+  {
+    "time": "2026-12-09 15:57:57",
+    "admin": "admin",
+    "report_id": "rep-93ca0585",
+    "action": "validate",
+    "reason": ""
+  },
+  {
+    "time": "2026-12-09 15:58:01",
+    "admin": "admin",
+    "report_id": "rep-93ca0585",
+    "action": "invalidate",
+    "reason": "Duplicate"
+  },
+  {
+    "time": "2026-12-09 15:58:06",
+    "admin": "admin",
+    "report_id": "rep-93ca0585",
+    "action": "delete",
+    "reason": ""
+  },
+  {
+    "time": "2026-12-09 15:58:15",
+    "admin": "admin",
+    "report_id": "rep-e9188fa5",
+    "action": "delete",
+    "reason": ""
+  },
+  {
+    "time": "2026-12-09 15:58:22",
+    "admin": "admin",
+    "report_id": "rep-10a9c835",
+    "action": "delete",
+    "reason": ""
   }
 ]

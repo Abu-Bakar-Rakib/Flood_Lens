@@ -170,3 +170,11 @@ GATE: PASS
 | `POST` | `/api/ask` | Multilingual RAG Q&A (`{"question": "..."}`) |
 
 </details>
+
+---
+
+## 🤝 Contributing
+
+Anyone is welcome to contribute to **FloodLens**!  
+Fork the repo, make your changes, and open a **Pull Request (PR)** — all improvements, bug fixes, Bangla translations, and ideas are appreciated.
+
