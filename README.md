@@ -1,32 +1,61 @@
-# FloodLens — Bangla Disaster-Response RAG
+<div align="center">
 
-> **Fusing live weather, satellite flood data, Bangla social posts, and official relief reports into an interactive crisis-response map.**
+# 🌊 FloodLens
 
-FloodLens answers critical disaster-response questions in **Bangla, Banglish, and English**—identifying which areas need **boats, food, medicine, shelter, or clean water** right now.
+### *Multilingual Disaster-Response RAG & Live Crisis Map*
 
-Built with **FastAPI** and **Leaflet** (no Gradio, no heavy build step, no local LLM required), it runs smoothly on any laptop at `http://localhost:8000`.
+[![Eval](https://img.shields.io/badge/Eval-20%2F20%20(100%25)%20PASS-2ea44f?style=for-the-badge)](eval.py)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](api.py)
+[![Leaflet](https://img.shields.io/badge/Leaflet-199900?style=for-the-badge&logo=leaflet&logoColor=white)](frontend/app.js)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](requirements.txt)
+[![Offline Ready](https://img.shields.io/badge/Offline-Ready-0b3d5c?style=for-the-badge)](config.json)
+
+**Fusing live weather, satellite flood data, Bangla social posts, and official relief reports into one real-time map.**  
+Ask in **Bangla, Banglish, or English** — *which area needs boats, food, medicine, shelter, or clean water right now?*
+
+[Quick Start](#-quick-start) • [Architecture](#-architecture) • [Evaluation](#-evaluation-100-pass) • [API](#-api-reference) • [Roadmap](#-roadmap)
+
+</div>
 
 ---
 
-## Key Features
+## ✨ Why FloodLens?
 
-- **Multilingual RAG Q&A (EN / BN / Banglish):** Ask natural questions like `"Sunamganj e ekhon sobcheye beshi ki dorkar?"`, `"Tahirpur needs boat?"`, or `"Where is medicine needed?"`. Works offline with template-based answers or with **Gemini** (`gemini-2.0-flash`) when an API key is configured.
-- **Live Weather & Flood Risk Panel:** Fetches real-time temperature, current precipitation, and 24h/72h rainfall forecasts from **Open-Meteo** (with automatic `api.met.no` fallback on rate limits). Cached for 10 minutes with graceful stale-cache fallback if offline.
-- **Dynamic Area Watching:** Starts with 3 default districts (`Sunamganj`, `Sylhet`, `Netrokona`), includes **30+ built-in Bangladesh districts** offline, and supports adding **any area worldwide** via the UI or `POST /api/areas` (persisted to `data/areas.json`).
-- **Live Report Ingestion (Zero Restart):** Paste a social post in the UI (or `POST /api/report`) to extract district, need, and urgency automatically and drop a new pin onto the map immediately.
-- **Interactive Leaflet Map & Need Filters:** Color-coded urgency pins (`critical`, `high`, `medium`) with one-click filtering by `Boat`, `Food`, `Medicine`, `Shelter`, and `Water`.
+During floods in Bangladesh, critical needs are scattered across **Bangla/Banglish social posts**, **satellite imagery**, **weather forecasts**, and **official bulletins**. FloodLens unifies them on a lightweight **FastAPI + Leaflet** dashboard—no Gradio, no Docker, no local LLM required.
+
+| Capability | What It Does |
+| :--- | :--- |
+| 🗣️ **Multilingual RAG Q&A** | Answers queries in **English, Bangla, and Banglish** with confidence scoring (`50%` / `70%` / `90%`). Works offline via templates or with **Gemini** (`gemini-2.0-flash`). |
+| 🌦️ **Live Weather & Risk** | Streams real-time temp, current rain, and 24h/72h forecasts from **Open-Meteo** (auto-fallback to `api.met.no` on rate limits), cached 10 min with stale-offline safety. |
+| 📍 **Dynamic Area Watching** | Starts with `Sunamganj`, `Sylhet`, `Netrokona` + **30+ built-in Bangladesh districts** offline + worldwide Open-Meteo geocoding persisted to `data/areas.json`. |
+| 🚨 **Zero-Restart Live Reports** | Paste any social post in the UI (or `POST /api/report`) to extract district, need, and urgency and drop a new pin onto the map immediately. |
+| 🗺️ **Interactive Crisis Map** | Color-coded urgency pins (`critical` / `high` / `medium`) with instant filters for **Boat**, **Food**, **Medicine**, **Shelter**, and **Water**. |
 
 ---
 
-## Quick Start (Localhost)
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    A[🌦️ Open-Meteo / met.no] --> D[live_data.py]
+    B[🛰️ Sentinel-2 NDWI] --> E[satellite.py]
+    C[📱 Bangla / Banglish Posts] --> F[social_extract.py]
+    D & E & F --> G[🧠 rag_core.py]
+    G --> H[⚡ FastAPI api.py]
+    H --> I[🗺️ Leaflet Dashboard]
+```
+
+---
+
+## 🚀 Quick Start
 
 ```bash
 cd "flood Lens"
 python -m venv .venv
 
-# Windows:
+# Windows
 .venv\Scripts\activate
-# Mac / Linux:
+# macOS / Linux
 source .venv/bin/activate
 
 pip install -r requirements.txt
@@ -35,19 +64,15 @@ python api.py
 
 Open **http://localhost:8000** in your browser.
 
-> **No API key required:** Leave `gemini_api_key` empty in `config.json` to use the built-in offline template engine. Add a free Gemini API key to `config.json` to enable LLM-generated responses.
+> **💡 Zero-Key Mode:** Leave `gemini_api_key` empty in `config.json` to run completely offline with the built-in template engine. Add a free Gemini API key anytime for LLM-generated answers.
 
 ---
 
-## Evaluation
-
-Run the 20-question multilingual evaluation harness:
+## 📊 Evaluation (`100%` PASS)
 
 ```bash
 python eval.py
 ```
-
-**Latest Results:**
 
 ```text
 20/20 passed = 100%
@@ -57,27 +82,40 @@ python eval.py
 GATE: PASS
 ```
 
-*Pass bar: 16/20 (80%). A question passes when the response correctly identifies both the expected district and the expected need.*
+| Language | Score | Gate |
+| :--- | :---: | :---: |
+| **English** | `7 / 7` | ✅ |
+| **Bangla** | `7 / 7` | ✅ |
+| **Banglish** | `6 / 6` | ✅ |
+| **Total** | **`20 / 20 (100%)`** | **PASS** *(bar: 16/20)* |
 
 ---
 
-## API Reference
+## 🔌 API Reference
+
+<details>
+<summary><b>Click to expand all endpoints</b></summary>
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/health` | Health check (`{"status": "ok", "service": "floodlens"}`) |
-| `GET` | `/api/live` | Current weather, 24h/72h rain, and flood risk per watched area (`?force=true` to bypass cache) |
-| `POST` | `/api/refresh` | Force-refresh live weather data |
+| `GET` | `/health` | Service health check |
+| `GET` | `/api/live` | Current weather, 24h/72h rain & flood risk (`?force=true` to bypass cache) |
+| `POST` | `/api/refresh` | Force-refresh live weather cache |
 | `GET` | `/api/areas` | List all watched areas (defaults + custom) |
-| `POST` | `/api/areas` | Add a new area by name (`{"name": "Kurigram"}`) |
-| `GET` | `/api/map-data` | All social & live report pins for the Leaflet map |
+| `POST` | `/api/areas` | Add any area by name (`{"name": "Kurigram"}`) |
+| `GET` | `/api/map-data` | All social & live report pins for Leaflet |
 | `GET` | `/api/flood-facts` | Sentinel-2 NDWI satellite flood statistics |
-| `POST` | `/api/report` | Extract structured need from text and add a live pin (`{"text": "..."}`) |
-| `POST` | `/api/ask` | Ask a question in Bangla, Banglish, or English (`{"question": "..."}`) |
+| `POST` | `/api/report` | Extract structured need from text & pin to map (`{"text": "..."}`) |
+| `POST` | `/api/ask` | Multilingual RAG Q&A (`{"question": "..."}`) |
+
+</details>
 
 ---
 
-## Project Structure
+## 📁 Project Structure
+
+<details>
+<summary><b>Click to expand file tree</b></summary>
 
 ```text
 flood Lens/
@@ -100,19 +138,21 @@ flood Lens/
     └── style.css           # Clean responsive styling
 ```
 
+</details>
+
 ---
 
-## Data Sources & Current Limitations
+## ⚠️ Data Sources & Limitations
 
-- **Live Weather:** Open-Meteo (primary) and `api.met.no` (fallback). Verified dry-season baseline (2026-12-09): `Sunamganj`, `Sylhet`, and `Netrokona` at `low` flood risk; 24h rainfall `>= 50 mm` or 72h rainfall `>= 80 mm` flips risk to `high`.
+- **Live Weather:** Open-Meteo (primary) + `api.met.no` (fallback). Rain `>= 50 mm` (24h) or `>= 80 mm` (72h) flips a district to `high` flood risk.
 - **ReliefWeb & FFWC:** ReliefWeb v1 is decommissioned and v2 requires an approved `appname`; FFWC (`ffwc.gov.bd`) has no public API, so river-level bulletins are stored in `data/flood_facts.json`.
-- **Satellite Imagery:** `satellite.py` includes `compute_ndwi()` for real Sentinel-2 `.tif` bands (`(Green - NIR) / (Green + NIR)`); `data/flood_facts.json` provides verified sample facts when local `.tif` files are absent.
+- **Satellite Imagery:** `satellite.py` includes `compute_ndwi()` for real Sentinel-2 `.tif` bands; `data/flood_facts.json` provides verified sample facts when local `.tif` files are absent.
 
 ---
 
-## Roadmap (Phase 2)
+## 🧭 Roadmap
 
-1. Expand `data/sample_posts.json` with 200+ real 2024-flood social posts.
-2. Download real Sentinel-2 tiles for Sunamganj and run `satellite.compute_ndwi()`.
-3. Integrate ChromaDB in `rag_core.py` when the document corpus scales past a few hundred records.
-4. Deploy the FastAPI service to Hugging Face Spaces or Render for public access.
+- [ ] Expand `data/sample_posts.json` with 200+ real 2024-flood social posts
+- [ ] Download real Sentinel-2 tiles for Sunamganj and run `satellite.compute_ndwi()`
+- [ ] Add ChromaDB in `rag_core.py` when the corpus scales past a few hundred docs
+- [ ] Deploy to Hugging Face Spaces / Render for public access
