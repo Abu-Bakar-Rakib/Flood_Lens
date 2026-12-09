@@ -43,7 +43,7 @@ URGENT_WORDS = ["urgent", "urgently", "emergency", "critical", "dorkar urgent", 
 def detect_lang(text):
     if re.search(r"[\u0980-\u09ff]", text):
         return "bn"
-    if any(w in text.lower() for w in ["dorkar", "lagbe", "khobor", "e", "te"]):
+    if re.search(r"\b(dorkar|lagbe|khobor|e|te)\b", text.lower()):
         return "banglish"
     return "en"
 

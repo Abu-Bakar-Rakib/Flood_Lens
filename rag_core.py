@@ -196,6 +196,7 @@ def add_live_post(text):
     """Extract district/need/urgency from a pasted post and save it to live_posts.json.
     Returns the saved record, or None if no district/need could be found."""
     import datetime
+    import uuid
     from social_extract import _all_districts, extract
     info = extract(text)
     if not info["district"] or not info["need"]:
@@ -207,7 +208,7 @@ def add_live_post(text):
             posts = json.load(f)
     except Exception:
         posts = []
-    record = {"id": f"live-{len(posts) + 1}", "district": info["district"].title(),
+    record = {"id": f"live-{uuid.uuid4().hex[:8]}", "district": info["district"].title(),
               "upazila": info["district"].title(), "need": info["need"],
               "urgency": info["urgency"], "lat": lat, "lon": lon, "text": text,
               "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")}

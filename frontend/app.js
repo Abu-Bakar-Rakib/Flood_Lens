@@ -1,6 +1,12 @@
 let map, markers = [], allNeeds = [], currentFilter = "all";
 const colors = { critical: "red", high: "orange", medium: "green" };
 
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
 async function loadMap() {
   map = L.map("map").setView([25.0, 91.3], 8);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 18 }).addTo(map);
@@ -17,7 +23,7 @@ function drawMarkers() {
   markers = [];
   allNeeds.filter(n => currentFilter === "all" || n.need === currentFilter).forEach(n => {
     const m = L.circleMarker([n.lat, n.lon], { radius: 10, color: colors[n.urgency] || "gray", fillOpacity: 0.7 })
-      .bindPopup(`<b>${n.upazila}, ${n.district}</b><br>Need: ${n.need} (${n.urgency})<br>${n.text}<br><small>${n.time}</small>`);
+      .bindPopup(`<b>${escapeHtml(n.upazila)}, ${escapeHtml(n.district)}</b><br>Need: ${escapeHtml(n.need)} (${escapeHtml(n.urgency)})<br>${escapeHtml(n.text)}<br><small>${escapeHtml(n.time)}</small>`);
     m.addTo(map);
     markers.push(m);
   });
@@ -42,7 +48,7 @@ document.getElementById("ask-form").addEventListener("submit", async (e) => {
   const data = await res.json();
   box.textContent = data.answer + `\n\nConfidence: ${data.confidence}%`;
   document.getElementById("sources").innerHTML = "<b>Sources</b><br>" +
-    data.sources.map(s => `[${s.type}] ${s.text} (${s.source})`).join("<br>");
+    data.sources.map(s => `[${escapeHtml(s.type)}] ${escapeHtml(s.text)} (${escapeHtml(s.source)})`).join("<br>");
 });
 
 async function loadLive(force) {
@@ -51,7 +57,7 @@ async function loadLive(force) {
     const data = await fetch(url).then(r => r.json());
     document.getElementById("live-time").textContent = data.fetched_at ? "— " + data.fetched_at + (data.stale ? " (stale, offline)" : "") : "";
     document.getElementById("live-rows").innerHTML = (data.districts || []).map(d =>
-      `${d.district}: ${d.temperature_c}°C, rain now ${d.precipitation_mm_now} mm, next 24h ${d.rain_24h_mm} mm, 72h ${d.rain_72h_mm} mm — <b>risk: ${d.flood_risk}</b>`
+      `${escapeHtml(d.district)}: ${escapeHtml(d.temperature_c)}°C, rain now ${escapeHtml(d.precipitation_mm_now)} mm, next 24h ${escapeHtml(d.rain_24h_mm)} mm, 72h ${escapeHtml(d.rain_72h_mm)} mm — <b>risk: ${escapeHtml(d.flood_risk)}</b>`
     ).join("<br>") || "Live weather unavailable right now.";
   } catch (e) {
     document.getElementById("live-rows").textContent = "Live weather unavailable right now.";
