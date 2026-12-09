@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FloodLens — Admin Panel</title>
+<link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+
+<div id="login-screen" class="login-wrap">
+  <div class="login-card">
+    <h1>FloodLens Admin</h1>
+    <p>Enter the admin password to manage flood reports.</p>
+    <form id="login-form">
+      <label for="admin-password">Password</label>
+      <input id="admin-password" type="password" required placeholder="Admin password" autocomplete="off">
+      <button type="submit" class="btn-primary">Login as Admin</button>
+    </form>
+    <div id="login-error" class="err-msg" role="alert"></div>
+  </div>
+</div>
+
+<div id="admin-panel" style="display:none;">
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>FloodLens Admin Panel</h1>
+        <small>Review, validate, merge, resolve, and export flood reports</small>
+      </div>
+      <div class="header-actions">
+        <a href="/" target="_blank" class="btn-outline">View Public Map</a>
+        <button id="logout-btn" type="button" class="btn-outline">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- FORM 2: DASHBOARD -->
+    <section class="card">
+      <h2>Dashboard</h2>
+      <div id="stats-row-1" class="stats-grid"></div>
+      <div id="stats-row-2" class="stats-grid stats-row-2"></div>
+    </section>
+
+    <!-- FORM 3 & 4: REPORTS TABLE + BULK + DUPLICATE MERGE -->
+    <section class="card">
+      <div class="section-head">
+        <h2>Reports Review</h2>
+        <div class="bulk-actions">
+          <button type="button" id="bulk-valid" class="btn-sm btn-green">Mark Valid</button>
+          <button type="button" id="bulk-invalid" class="btn-sm btn-red">Mark Invalid</button>
+          <button type="button" id="bulk-resolve" class="btn-sm btn-navy">Resolve</button>
+        </div>
+      </div>
+
+      <div class="filters-row">
+        <select id="f-status" aria-label="Filter by status">
+          <option value="">All Status</option>
+          <option value="Pending">Pending</option>
+          <option value="Valid">Valid</option>
+          <option value="Invalid">Invalid</option>
+          <option value="Resolved">Resolved</option>
+        </select>
+        <select id="f-district" aria-label="Filter by district">
+          <option value="">All Districts</option>
+        </select>
+        <select id="f-need" aria-label="Filter by need">
+          <option value="">All Needs</option>
+          <option value="boat">Boat</option>
+          <option value="food">Food</option>
+          <option value="medicine">Medicine</option>
+          <option value="shelter">Shelter</option>
+          <option value="water">Water</option>
+        </select>
+        <input id="f-search" type="search" placeholder="Search district, upazila, description..." aria-label="Search reports">
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="select-all" aria-label="Select all rows"></th>
+              <th class="sortable" data-sort="time">Time ⇅</th>
+              <th>District / Upazila</th>
+              <th>Need</th>
+              <th class="sortable" data-sort="urgency">Urgency ⇅</th>
+              <th>Description</th>
+              <th>Source</th>
+              <th>Status</th>
+              <th>Reporter Phone</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="reports-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <!-- FORM 5: AREA MANAGEMENT -->
+      <section class="card">
+        <h2>Area Management</h2>
+        <form id="area-form" class="inline-form">
+          <input id="area-name" placeholder="Area Name (e.g. Kurigram)" required>
+          <button type="submit" class="btn-primary">Add Area</button>
+        </form>
+        <div id="area-msg" class="msg"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Area</th><th>Lat, Lon</th><th>Risk</th><th>Action</th></tr>
+            </thead>
+            <tbody id="areas-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FORM 6: ANNOUNCEMENT -->
+      <section class="card">
+        <h2>Public Announcement Banner</h2>
+        <form id="ann-form" class="stack-form">
+          <label for="ann-title">Announcement Title</label>
+          <input id="ann-title" placeholder="e.g. Flood Alert">
+          <label for="ann-message">Message</label>
+          <textarea id="ann-message" rows="3" placeholder="Water rising in Sunamganj, please stay alert."></textarea>
+          <div class="inline-row">
+            <div>
+              <label for="ann-until">Show until</label>
+              <input id="ann-until" type="date">
+            </div>
+            <label class="checkbox-label">
+              <input id="ann-active" type="checkbox"> Active
+            </label>
+          </div>
+          <button type="submit" class="btn-primary">Save Announcement</button>
+        </form>
+        <div id="ann-msg" class="msg"></div>
+      </section>
+    </div>
+
+    <div class="two-col">
+      <!-- FORM 7: BLOCK USER / SPAM CONTROL -->
+      <section class="card">
+        <h2>Spam Control &amp; Blocked Reporters</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Phone / IP</th><th>Total</th><th>Invalid</th><th>Action</th></tr>
+            </thead>
+            <tbody id="reporters-tbody"></tbody>
+          </table>
+        </div>
+        <h3>Blocked List</h3>
+        <div id="blocked-list"></div>
+      </section>
+
+      <!-- FORM 8: DAILY REPORT / EXPORT -->
+      <section class="card">
+        <h2>Daily Report / CSV Export</h2>
+        <p>Export reports with columns: <code>district, upazila, need, urgency, status, description, time, resolved_time</code></p>
+        <div class="export-actions">
+          <button type="button" id="export-today" class="btn-primary">Download today's report (CSV)</button>
+          <button type="button" id="export-all" class="btn-secondary">Download all reports (CSV)</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- FORM 9: AUDIT LOG -->
+    <section class="card">
+      <h2>Audit Log (Last 20 Actions)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Time</th><th>Admin</th><th>Report ID</th><th>Action</th><th>Reason</th></tr>
+          </thead>
+          <tbody id="audit-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- INVALID MODAL -->
+<div id="invalid-modal" class="modal" style="display:none;">
+  <div class="modal-card">
+    <h3>Mark Report Invalid</h3>
+    <input type="hidden" id="inv-id">
+    <label for="inv-reason">Reason</label>
+    <select id="inv-reason">
+      <option value="Duplicate">Duplicate</option>
+      <option value="Fake">Fake</option>
+      <option value="Wrong location">Wrong location</option>
+      <option value="Not a flood need">Not a flood need</option>
+      <option value="Other">Other</option>
+    </select>
+    <label for="inv-note">Note (optional)</label>
+    <textarea id="inv-note" rows="2"></textarea>
+    <div class="modal-actions">
+      <button type="button" id="inv-cancel" class="btn-secondary">Cancel</button>
+      <button type="button" id="inv-submit" class="btn-sm btn-red">Confirm Invalid</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="edit-modal" class="modal" style="display:none;">
+  <div class="modal-card">
+    <h3>Edit Report</h3>
+    <input type="hidden" id="edit-id">
+    <label for="edit-district">District</label>
+    <input id="edit-district">
+    <label for="edit-upazila">Upazila</label>
+    <input id="edit-upazila">
+    <label for="edit-need">Need</label>
+    <select id="edit-need">
+      <option value="boat">boat</option>
+      <option value="food">food</option>
+      <option value="medicine">medicine</option>
+      <option value="shelter">shelter</option>
+      <option value="water">water</option>
+    </select>
+    <label for="edit-urgency">Urgency</label>
+    <select id="edit-urgency">
+      <option value="critical">critical</option>
+      <option value="high">high</option>
+      <option value="medium">medium</option>
+    </select>
+    <div class="modal-actions">
+      <button type="button" id="edit-cancel" class="btn-secondary">Cancel</button>
+      <button type="button" id="edit-submit" class="btn-primary">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- MERGE MODAL -->
+<div id="merge-modal" class="modal" style="display:none;">
+  <div class="modal-card">
+    <h3>Merge Duplicate Reports</h3>
+    <p>Select the main report to keep. Matching duplicates will be marked Invalid (Duplicate) and merged into its count.</p>
+    <div id="merge-options"></div>
+    <div class="modal-actions">
+      <button type="button" id="merge-cancel" class="btn-secondary">Cancel</button>
+      <button type="button" id="merge-submit" class="btn-primary">Merge Selected</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/admin.js"></script>
+</body>
+</html>

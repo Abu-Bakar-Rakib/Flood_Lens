@@ -93,6 +93,22 @@ Open **http://localhost:8000** in your browser.
 
 ---
 
+## 🛡️ Admin Panel (`/admin`)
+
+A separate moderation dashboard is available at **`http://localhost:8000/admin`** (normal users on `/` never see admin controls):
+
+1. **Login:** Enter `admin_password` from `config.json` (or `ADMIN_PASSWORD` env var) and click **Login as Admin**. The token is kept in memory only and sent via `X-Admin-Password`.
+2. **Validate / Reject Reports:** New public reports start as **Pending** and stay hidden from the public map until an admin marks them **Valid**. Click **Invalid** to reject with a reason (`Duplicate`, `Fake`, `Wrong location`, `Not a flood need`, `Other`) and optional note.
+3. **Resolve, Edit, Delete & Merge Duplicates:**
+   - **Resolve** moves fulfilled reports to the archive and removes them from the public map.
+   - **Edit** corrects district, upazila, need, or urgency.
+   - **Merge duplicates** combines 2+ reports for the same district + need within 24h into one primary report.
+   - **Bulk actions** let you approve, reject, or resolve multiple checked rows at once.
+4. **Areas, Announcements, Spam Control & CSV Export:**
+   - Add or remove watched areas, publish a public alert banner (`POST /api/admin/announcement`), block/unblock abusive phones or IPs, export **Today's** or **All** reports as CSV (`/api/admin/export`), and review the last 20 actions in the **Audit Log** (`data/admin_log.json`).
+
+---
+
 ## 🌐 Deploy (Render & Hugging Face Spaces)
 
 ### Option A: Render (Free Tier)

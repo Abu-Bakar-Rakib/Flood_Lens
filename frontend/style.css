@@ -615,5 +615,15 @@ header {
 .btn-confirm { background: var(--navy); color: #fff; }
 .btn-delete { background: var(--red); color: #fff; }
 
+.announcement-banner {
+  background: #fef3c7;
+  border: 1.5px solid var(--orange);
+  color: #78350f;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
 .facts-title { font-weight: 700; color: var(--navy); margin-bottom: 6px; }
 #facts { font-size: 14px; line-height: 1.6; }

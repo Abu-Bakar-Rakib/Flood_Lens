@@ -1,0 +1,30 @@
+[
+  {
+    "time": "2026-12-09 15:14:51",
+    "admin": "admin",
+    "report_id": "rep-10a9c835",
+    "action": "validate",
+    "reason": ""
+  },
+  {
+    "time": "2026-12-09 15:14:52",
+    "admin": "admin",
+    "report_id": "rep-e9188fa5",
+    "action": "invalidate",
+    "reason": "Duplicate"
+  },
+  {
+    "time": "2026-12-09 15:14:52",
+    "admin": "admin",
+    "report_id": "rep-10a9c835",
+    "action": "resolve",
+    "reason": ""
+  },
+  {
+    "time": "2026-12-09 15:14:52",
+    "admin": "admin",
+    "report_id": "banner",
+    "action": "announcement",
+    "reason": "Active until 2026-12-31"
+  }
+]

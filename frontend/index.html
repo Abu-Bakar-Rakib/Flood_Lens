@@ -23,18 +23,6 @@
         <span class="live-label">Live</span>
         <span id="header-updated" class="updated-text">Last updated: --:--</span>
       </div>
-      <div id="admin-box">
-        <form id="admin-form" aria-label="Admin login">
-          <input id="admin-email" type="email" placeholder="Admin email" aria-label="Admin email" autocomplete="off">
-          <input id="admin-password" type="password" placeholder="Password" aria-label="Admin password" autocomplete="off">
-          <button type="submit">Login</button>
-        </form>
-        <div id="admin-active" style="display:none;">
-          <span class="admin-badge">Admin</span>
-          <button id="admin-logout" type="button">Logout</button>
-        </div>
-        <small id="admin-msg" role="alert"></small>
-      </div>
     </div>
   </div>
 </header>
@@ -42,6 +30,7 @@
 <main class="dashboard">
   <div class="col-left">
     <section id="map-section" class="card">
+      <div id="announcement-banner" class="announcement-banner" style="display:none;" role="status"></div>
       <div class="map-top-bar">
         <div id="needs-summary" class="needs-summary" aria-live="polite">Loading active needs...</div>
         <div class="tabs" role="tablist" aria-label="View mode">

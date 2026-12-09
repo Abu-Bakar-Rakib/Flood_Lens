@@ -14,20 +14,20 @@ CURRENT_WORDS = ["current", "today", "now", "ekhon", "ajke", "aaj", "live",
 
 
 def load_live_posts():
-    """Active live posts from SQLite. Ignores resolved and deleted reports."""
+    """ONLY Valid live posts from SQLite. Ignores Pending, Invalid, Resolved, and Deleted."""
     try:
-        from db import get_active_reports
-        posts = get_active_reports()
+        from db import get_valid_reports
+        posts = get_valid_reports()
     except Exception:
         return []
     docs = []
     for p in posts:
-        v_status = p.get("verify_status", "Unconfirmed")
+        v_status = p.get("verify_status", "Confirmed")
         docs.append({"id": p["id"], "type": "social", "district": p["district"],
                      "upazila": p.get("upazila", ""), "need": p["need"],
-                     "urgency": p["urgency"], "status": p.get("status", "active"),
+                     "urgency": p["urgency"], "status": p.get("status", "Valid"),
                      "verify_status": v_status, "stale_48h": p.get("stale_48h", False),
-                     "is_live": True,
+                     "is_live": True, "report_count": p.get("report_count", 1),
                      "lat": p.get("lat", 0), "lon": p.get("lon", 0),
                      "text": p["description"], "source": f"Live report ({v_status}) " + p.get("created_at", ""),
                      "time": p.get("created_at", "")})
@@ -205,8 +205,8 @@ def map_data():
     return out
 
 
-def add_live_post(district="", upazila="", need="", urgency="medium", description="", phone_private="", text=""):
-    """Save a structured public report (or extracted text) to SQLite.
+def add_live_post(district="", upazila="", need="", urgency="medium", description="", phone_private="", text="", reporter_ip="", source="public_form"):
+    """Save a structured public report (or extracted text) to SQLite as Pending.
     Geocodes unknown districts via live_data.add_area(). Never returns phone_private."""
     from db import add_report
     from live_data import add_area, get_all_areas
@@ -239,7 +239,6 @@ def add_live_post(district="", upazila="", need="", urgency="medium", descriptio
         lat, lon = added["lat"], added["lon"]
         district_title = added["name"]
 
-    # Ensure custom area is also watched in live weather if not in defaults
     if district_title not in get_all_areas():
         add_area(district_title)
 
@@ -252,6 +251,8 @@ def add_live_post(district="", upazila="", need="", urgency="medium", descriptio
         phone_private=phone_private.strip(),
         lat=lat,
         lon=lon,
+        reporter_ip=reporter_ip,
+        source=source,
     )
 
 

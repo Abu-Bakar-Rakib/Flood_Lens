@@ -1,6 +1,4 @@
-let map, markers = [], allNeeds = [], currentFilter = "all", currentStatus = "all";
-let adminEmail = "", adminPassword = "", isAdmin = false;
-const ADMIN_SESSION_KEY = "floodlens_admin";
+let map, markers = [], markerById = {}, allNeeds = [], currentFilter = "all", currentStatus = "all";
 const colors = { critical: "#d32f2f", high: "#f57c00", medium: "#2e7d32" };
 
 const BD_DISTRICTS_64 = [
@@ -75,6 +73,21 @@ function updateCountsAndSummary() {
   });
 }
 
+async function loadAnnouncement() {
+  try {
+    const a = await (await fetch("/api/announcement")).json();
+    const box = document.getElementById("announcement-banner");
+    if (a && a.active && (a.title || a.message)) {
+      box.innerHTML = `<b>${escapeHtml(a.title)}</b>${a.title && a.message ? ": " : ""}${escapeHtml(a.message)}`;
+      box.style.display = "block";
+    } else {
+      box.style.display = "none";
+    }
+  } catch (e) {
+    // ignore
+  }
+}
+
 async function refreshMapData() {
   try {
     const res = await fetch("/api/map-data");
@@ -82,6 +95,12 @@ async function refreshMapData() {
     updateCountsAndSummary();
     drawMarkers();
     updateMapUpdatedLabel();
+    const focusId = new URLSearchParams(window.location.search).get("focus");
+    if (focusId && markerById[focusId]) {
+      const m = markerById[focusId];
+      map.setView(m.getLatLng(), 11);
+      m.openPopup();
+    }
   } catch (e) {
     // keep existing pins if offline
   }
@@ -104,6 +123,7 @@ async function loadMap() {
 function drawMarkers() {
   markers.forEach(m => map.removeLayer(m));
   markers = [];
+  markerById = {};
   allNeeds
     .filter(n => (currentFilter === "all" || n.need === currentFilter) &&
                  (currentStatus === "all" || (n.verify_status || "Confirmed") === currentStatus))
@@ -123,14 +143,7 @@ function drawMarkers() {
             `<button type="button" class="popup-btn btn-resolve" onclick="window.resolveReport('${safeId}')">No, resolved</button></div>`;
         } else {
           extraHtml += `<div class="popup-actions">` +
-            `<button type="button" class="popup-btn btn-resolve" onclick="window.resolveReport('${safeId}')">Mark as Delivered / Resolved</button>`;
-          if (isAdmin) {
-            extraHtml += ` <button type="button" class="popup-btn btn-delete" onclick="window.deleteReport('${safeId}')">Delete</button>`;
-          }
-          extraHtml += `</div>`;
-        }
-        if (faded && isAdmin) {
-          extraHtml += `<div class="popup-actions"><button type="button" class="popup-btn btn-delete" onclick="window.deleteReport('${safeId}')">Delete</button></div>`;
+            `<button type="button" class="popup-btn btn-resolve" onclick="window.resolveReport('${safeId}')">Mark as Delivered / Resolved</button></div>`;
         }
       }
 
@@ -154,6 +167,7 @@ function drawMarkers() {
       );
       m.addTo(map);
       markers.push(m);
+      markerById[n.id] = m;
     });
 }
 
@@ -162,7 +176,7 @@ window.resolveReport = async function(id) {
   const res = await fetch(`/api/report/${encodeURIComponent(id)}/resolve`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ by: isAdmin ? "admin" : "reporter" })
+    body: JSON.stringify({ by: "reporter" })
   });
   const data = await res.json();
   if (data.ok) {
@@ -182,21 +196,6 @@ window.extendReport = async function(id) {
     await refreshMapData();
   } else {
     alert(data.error || "Could not extend report.");
-  }
-};
-
-window.deleteReport = async function(id) {
-  if (!isAdmin || !adminPassword) return;
-  if (!confirm("Permanently hide this report as fake/wrong?")) return;
-  const res = await fetch(`/api/report/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    headers: { "X-Admin-Email": adminEmail, "X-Admin-Password": adminPassword }
-  });
-  const data = await res.json();
-  if (data.ok) {
-    await refreshMapData();
-  } else {
-    alert(data.error || "Delete failed.");
   }
 };
 
@@ -242,69 +241,7 @@ document.getElementById("tab-archive").addEventListener("click", () => {
   loadArchive();
 });
 
-function setAdminLoggedIn(email, pwd) {
-  adminEmail = email;
-  adminPassword = pwd;
-  isAdmin = true;
-  sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ email, password: pwd }));
-  document.getElementById("admin-email").value = "";
-  document.getElementById("admin-password").value = "";
-  document.getElementById("admin-form").style.display = "none";
-  document.getElementById("admin-active").style.display = "flex";
-  document.getElementById("admin-msg").textContent = "";
-}
-
-async function restoreAdminSession() {
-  try {
-    const raw = sessionStorage.getItem(ADMIN_SESSION_KEY);
-    if (!raw) return;
-    const saved = JSON.parse(raw);
-    if (!saved || !saved.password) return;
-    const res = await fetch("/api/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: saved.email || "", password: saved.password })
-    });
-    const data = await res.json();
-    if (data.ok) {
-      setAdminLoggedIn(saved.email || "", saved.password);
-      drawMarkers();
-    } else {
-      sessionStorage.removeItem(ADMIN_SESSION_KEY);
-    }
-  } catch (e) {
-    // ignore
-  }
-}
-
-document.getElementById("admin-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const email = document.getElementById("admin-email").value.trim();
-  const pwd = document.getElementById("admin-password").value;
-  const msg = document.getElementById("admin-msg");
-  const res = await fetch("/api/admin/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password: pwd })
-  });
-  const data = await res.json();
-  if (data.ok) {
-    setAdminLoggedIn(email, pwd);
-    drawMarkers();
-  } else {
-    msg.textContent = data.error || "Invalid email or password";
-  }
-});
-
-document.getElementById("admin-logout").addEventListener("click", () => {
-  adminEmail = "";
-  adminPassword = "";
-  isAdmin = false;
-  sessionStorage.removeItem(ADMIN_SESSION_KEY);
-  document.getElementById("admin-form").style.display = "flex";
-  document.getElementById("admin-active").style.display = "none";
-  drawMarkers();
-});
+// Public view has no admin login or delete controls (see /admin)
 
 document.querySelectorAll("#filters .pill").forEach(b => {
   b.addEventListener("click", () => {
@@ -461,7 +398,7 @@ document.getElementById("report-form").addEventListener("submit", async (e) => {
   const data = await res.json();
   if (data.ok) {
     resultBox.classList.add("feedback-ok");
-    resultBox.textContent = "Thank you! Your report is now on the map.";
+    resultBox.textContent = "Thank you! Your report was submitted for review and will appear on the map once approved.";
     document.getElementById("report-form").reset();
     document.getElementById("report-need").value = "";
     document.getElementById("report-urgency").value = "medium";
@@ -504,6 +441,6 @@ document.getElementById("area-form").addEventListener("submit", async (e) => {
 });
 
 populateDistricts();
-restoreAdminSession();
+loadAnnouncement();
 loadLive(false);
 loadMap();
