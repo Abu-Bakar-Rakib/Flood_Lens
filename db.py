@@ -290,11 +290,13 @@ def get_custom_areas():
 def save_area(name, lat, lon):
     init_db()
     with get_conn() as conn:
-        conn.execute(
-            "INSERT OR IGNORE INTO areas (name, lat, lon) VALUES (?, ?, ?)",
-            (name, float(lat), float(lon)),
-        )
-        conn.commit()
+        exists = conn.execute("SELECT 1 FROM areas WHERE LOWER(name) = LOWER(?)", (name,)).fetchone()
+        if not exists:
+            conn.execute(
+                "INSERT INTO areas (name, lat, lon) VALUES (?, ?, ?)",
+                (name, float(lat), float(lon)),
+            )
+            conn.commit()
 
 
 def delete_area(name):

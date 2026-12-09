@@ -27,10 +27,26 @@ function populateDistricts() {
     opt.textContent = d;
     sel.appendChild(opt);
   });
-  const other = document.createElement("option");
-  other.value = "__other__";
-  other.textContent = "Other / অন্য এলাকা (type below)";
-  sel.appendChild(other);
+
+  sel.addEventListener("change", () => populateUpazilas(sel.value));
+}
+
+function populateUpazilas(district) {
+  const upzSel = document.getElementById("report-upazila");
+  const list = (window.BD_UPAZILAS && window.BD_UPAZILAS[district]) || [];
+  upzSel.innerHTML = "";
+  const first = document.createElement("option");
+  first.value = "";
+  first.textContent = list.length
+    ? "-- উপজেলা বাছুন / Select Upazila --"
+    : "-- আগে জেলা বাছুন / Select District first --";
+  upzSel.appendChild(first);
+  list.forEach(u => {
+    const opt = document.createElement("option");
+    opt.value = u;
+    opt.textContent = u;
+    upzSel.appendChild(opt);
+  });
 }
 
 function formatHHMM(fetchedAt) {
@@ -362,9 +378,7 @@ setInterval(refreshMapData, 60000); // auto-refresh map pins every 60 seconds
 
 document.getElementById("report-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const selDist = document.getElementById("report-district").value;
-  const customDist = document.getElementById("report-district-custom").value.trim();
-  const district = customDist || (selDist === "__other__" ? "" : selDist);
+  const district = document.getElementById("report-district").value;
   const upazila = document.getElementById("report-upazila").value.trim();
   const need = document.getElementById("report-need").value;
   const urgency = document.getElementById("report-urgency").value || "medium";
@@ -390,32 +404,38 @@ document.getElementById("report-form").addEventListener("submit", async (e) => {
   }
 
   resultBox.textContent = "Submitting...";
-  const res = await fetch("/api/report", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ district, upazila, need, urgency, description, phone_private })
-  });
-  const data = await res.json();
-  if (data.ok) {
-    resultBox.classList.add("feedback-ok");
-    resultBox.textContent = "Thank you! Your report was submitted for review and will appear on the map once approved.";
-    document.getElementById("report-form").reset();
-    document.getElementById("report-need").value = "";
-    document.getElementById("report-urgency").value = "medium";
-    document.querySelectorAll("#need-buttons .select-card").forEach(x => {
-      x.classList.remove("selected");
-      x.setAttribute("aria-pressed", "false");
+  try {
+    const res = await fetch("/api/report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ district, upazila, need, urgency, description, phone_private })
     });
-    document.querySelectorAll("#urgency-buttons .urgency-btn").forEach(x => {
-      const isMed = x.dataset.value === "medium";
-      x.classList.toggle("selected", isMed);
-      x.setAttribute("aria-pressed", isMed ? "true" : "false");
-    });
-    await refreshMapData();
-    map.setView([data.record.lat, data.record.lon], 10);
-  } else {
+    const data = await res.json();
+    if (data.ok) {
+      resultBox.classList.add("feedback-ok");
+      resultBox.textContent = "Thank you! Your report was submitted for review and will appear on the map once approved.";
+      document.getElementById("report-form").reset();
+      populateUpazilas("");
+      document.getElementById("report-need").value = "";
+      document.getElementById("report-urgency").value = "medium";
+      document.querySelectorAll("#need-buttons .select-card").forEach(x => {
+        x.classList.remove("selected");
+        x.setAttribute("aria-pressed", "false");
+      });
+      document.querySelectorAll("#urgency-buttons .urgency-btn").forEach(x => {
+        const isMed = x.dataset.value === "medium";
+        x.classList.toggle("selected", isMed);
+        x.setAttribute("aria-pressed", isMed ? "true" : "false");
+      });
+      await refreshMapData();
+      map.setView([data.record.lat, data.record.lon], 10);
+    } else {
+      resultBox.classList.add("feedback-err");
+      resultBox.textContent = data.error || "Could not submit report.";
+    }
+  } catch (err) {
     resultBox.classList.add("feedback-err");
-    resultBox.textContent = data.error || "Could not submit report.";
+    resultBox.textContent = "Network or server error while submitting report.";
   }
 });
 

@@ -10,6 +10,7 @@ the app never crashes because the internet is down.
 """
 import json
 import os
+import re
 import time
 
 try:
@@ -33,23 +34,38 @@ DISTRICTS = {
 # Weather at district level only needs ~20 km accuracy, so these are fine.
 # Anywhere else in the world falls back to Open-Meteo geocoding in add_area().
 KNOWN_BD = {
-    "kurigram": (25.81, 89.64), "rangpur": (25.75, 89.25),
-    "gaibandha": (25.33, 89.54), "lalmonirhat": (25.99, 89.45),
-    "nilphamari": (25.93, 88.85), "dinajpur": (25.63, 88.65),
-    "thakurgaon": (26.03, 88.45), "panchagarh": (26.33, 88.56),
-    "jamalpur": (24.92, 89.95), "sherpur": (25.02, 90.02),
-    "mymensingh": (24.75, 90.41), "kishoreganj": (24.43, 90.78),
-    "bogura": (24.85, 89.37), "sirajganj": (24.45, 89.70),
-    "tangail": (24.25, 89.92), "manikganj": (23.86, 90.00),
-    "faridpur": (23.60, 89.83), "rajbari": (23.76, 89.65),
-    "kushtia": (23.90, 89.12), "habiganj": (24.38, 91.42),
-    "brahmanbaria": (23.96, 91.11), "cumilla": (23.46, 91.18),
-    "noakhali": (22.82, 91.10), "lakshmipur": (22.94, 90.83),
-    "barisal": (22.70, 90.37), "bhola": (22.69, 90.65),
-    "patuakhali": (22.36, 90.33), "khulna": (22.82, 89.55),
-    "satkhira": (22.72, 89.08), "bagerhat": (22.66, 89.79),
-    "chattogram": (22.36, 91.78), "cox's bazar": (21.43, 92.00),
-    "feni": (23.02, 91.40), "chandpur": (23.23, 90.66),
+    "bagerhat": (22.66, 89.79), "bandarban": (22.19, 92.22),
+    "barguna": (22.16, 90.12), "barisal": (22.70, 90.37),
+    "bhola": (22.69, 90.65), "bogura": (24.85, 89.37),
+    "brahmanbaria": (23.96, 91.11), "chandpur": (23.23, 90.66),
+    "chapainawabganj": (24.60, 88.27), "chattogram": (22.36, 91.78),
+    "chuadanga": (23.64, 88.85), "cox's bazar": (21.43, 92.00),
+    "cumilla": (23.46, 91.18), "dhaka": (23.71, 90.41),
+    "dinajpur": (25.63, 88.65), "faridpur": (23.60, 89.83),
+    "feni": (23.02, 91.40), "gaibandha": (25.33, 89.54),
+    "gazipur": (24.00, 90.42), "gopalganj": (23.00, 89.82),
+    "habiganj": (24.38, 91.42), "jamalpur": (24.92, 89.95),
+    "jashore": (23.17, 89.21), "jhalokathi": (22.64, 90.20),
+    "jhenaidah": (23.54, 89.17), "joypurhat": (25.10, 89.02),
+    "khagrachari": (23.11, 91.98), "khulna": (22.82, 89.55),
+    "kishoreganj": (24.43, 90.78), "kurigram": (25.81, 89.64),
+    "kushtia": (23.90, 89.12), "lakshmipur": (22.94, 90.83),
+    "lalmonirhat": (25.99, 89.45), "madaripur": (23.17, 90.20),
+    "magura": (23.49, 89.42), "manikganj": (23.86, 90.00),
+    "meherpur": (23.76, 88.63), "moulvibazar": (24.48, 91.77),
+    "munshiganj": (23.54, 90.53), "mymensingh": (24.75, 90.41),
+    "naogaon": (24.80, 88.95), "narail": (23.17, 89.50),
+    "narayanganj": (23.62, 90.50), "narsingdi": (23.92, 90.72),
+    "natore": (24.41, 88.98), "netrokona": (24.88, 90.95),
+    "nilphamari": (25.93, 88.85), "noakhali": (22.82, 91.10),
+    "pabna": (24.01, 89.24), "panchagarh": (26.33, 88.56),
+    "patuakhali": (22.36, 90.33), "pirojpur": (22.58, 89.97),
+    "rajbari": (23.76, 89.65), "rajshahi": (24.37, 88.60),
+    "rangamati": (22.65, 92.18), "rangpur": (25.75, 89.25),
+    "satkhira": (22.72, 89.08), "shariatpur": (23.24, 90.35),
+    "sherpur": (25.02, 90.02), "sirajganj": (24.45, 89.70),
+    "sunamganj": (25.12, 91.08), "sylhet": (25.08, 91.72),
+    "tangail": (24.25, 89.92), "thakurgaon": (26.03, 88.45),
 }
 
 
@@ -66,10 +82,57 @@ def get_all_areas():
     return areas
 
 
+BD_ALIASES = {
+    "bogra": "Bogura",
+    "comilla": "Cumilla",
+    "chittagong": "Chattogram",
+    "jessore": "Jashore",
+    "barishal": "Barisal",
+    "chapai nawabganj": "Chapainawabganj",
+    "coxs bazar": "Cox's Bazar",
+    "coxbazar": "Cox's Bazar",
+    "maulvibazar": "Moulvibazar",
+    "moulovi bazar": "Moulvibazar",
+    "b. baria": "Brahmanbaria",
+    "b-baria": "Brahmanbaria",
+    "netrakona": "Netrokona",
+    "jhalakathi": "Jhalokathi",
+    "jhalokati": "Jhalokathi",
+    "khagrachhari": "Khagrachari",
+    "kishorganj": "Kishoreganj",
+    "shatkhira": "Satkhira",
+    "narshingdi": "Narsingdi",
+    "panchagar": "Panchagarh",
+    "gaibanda": "Gaibandha",
+    "sunamgonj": "Sunamganj",
+    "sirajgonj": "Sirajganj",
+    "hobiganj": "Habiganj",
+    "gopalgonj": "Gopalganj",
+    "manikgonj": "Manikganj",
+    "munshigonj": "Munshiganj",
+    "narayangonj": "Narayanganj",
+    "sariatpur": "Shariatpur",
+    "jaipurhat": "Joypurhat",
+    "noahkhali": "Noakhali",
+    "laxmipur": "Lakshmipur",
+    "sylet": "Sylhet",
+    "mymensing": "Mymensingh",
+}
+
+
 def _clean_name(name):
-    s = name.strip().replace(" District", "").replace(" Zila", "")
+    s = re.sub(r"\b(district|zila|zilla)\b", "", name.strip(), flags=re.I)
+    s = " ".join(s.split())
+    if not s:
+        return ""
+    low = s.lower()
+    if low in BD_ALIASES:
+        return BD_ALIASES[low]
     # Title-case each word without mangling apostrophes (Cox's, not Cox'S).
-    return " ".join(w[:1].upper() + w[1:].lower() if w else w for w in s.split())
+    titled = " ".join(w[:1].upper() + w[1:].lower() if w else w for w in s.split())
+    if titled.lower() in KNOWN_BD:
+        return "Cox's Bazar" if titled.lower() == "cox's bazar" else titled
+    return titled
 
 
 def geocode_area(name):
@@ -105,18 +168,24 @@ def geocode_area(name):
 
 
 def add_area(name):
-    """Add any area by name. Returns {name, lat, lon} or None if not found."""
+    """Add any area by name. Prevents duplicates across case and spelling variants."""
     clean = _clean_name(name)
     if not clean:
         return None
     areas = get_all_areas()
-    if clean in areas:
-        lat, lon = areas[clean]
-        return {"name": clean, "lat": lat, "lon": lon, "already": True}
+    by_lower = {k.lower(): k for k in areas}
+    if clean.lower() in by_lower:
+        canon = by_lower[clean.lower()]
+        lat, lon = areas[canon]
+        return {"name": canon, "lat": lat, "lon": lon, "already": True}
     coords = geocode_area(clean)
     if coords is None:
         return None
     lat, lon = coords
+    # Also prevent adding the exact same coordinates under a different spelling
+    for existing_name, (elat, elon) in areas.items():
+        if abs(elat - lat) < 0.05 and abs(elon - lon) < 0.05:
+            return {"name": existing_name, "lat": elat, "lon": elon, "already": True}
     from db import save_area
     save_area(clean, lat, lon)
     # Clear the live cache so the new area is fetched on the next call.

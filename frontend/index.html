@@ -121,12 +121,13 @@
           <select id="report-district" aria-label="Select Bangladesh district">
             <option value="">-- জেলা বাছুন / Select District --</option>
           </select>
-          <input id="report-district-custom" placeholder="অন্য এলাকা লিখুন / Or type any other place" aria-label="Custom district or place name" autocomplete="off">
         </div>
 
         <div class="field">
-          <label for="report-upazila">উপজেলা / গ্রাম (Upazila / Village)</label>
-          <input id="report-upazila" placeholder="e.g. Tahirpur / তাহিরপুর" aria-label="Upazila or village" autocomplete="off">
+          <label for="report-upazila">উপজেলা / Upazila</label>
+          <select id="report-upazila" aria-label="Select Upazila">
+            <option value="">-- আগে জেলা বাছুন / Select District first --</option>
+          </select>
         </div>
 
         <div class="field">
@@ -170,6 +171,7 @@
 </main>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/bd_upazilas.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>
