@@ -1,0 +1,37 @@
+[
+  {
+    "name": "Kurigram",
+    "lat": 25.81,
+    "lon": 89.64
+  },
+  {
+    "name": "Rangpur",
+    "lat": 25.75,
+    "lon": 89.25
+  },
+  {
+    "name": "Gaibandha",
+    "lat": 25.33,
+    "lon": 89.54
+  },
+  {
+    "name": "Jamalpur",
+    "lat": 24.92,
+    "lon": 89.95
+  },
+  {
+    "name": "Dhaka",
+    "lat": 23.7104,
+    "lon": 90.40744
+  },
+  {
+    "name": "Cox's Bazar",
+    "lat": 21.43,
+    "lon": 92.0
+  },
+  {
+    "name": "Chandpur",
+    "lat": 23.23,
+    "lon": 90.66
+  }
+]

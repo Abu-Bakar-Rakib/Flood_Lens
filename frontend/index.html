@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FloodLens - Bangla Disaster Response</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>FloodLens</h1>
+  <p>Satellite + Bangla posts + official reports &mdash; which area needs help right now?</p>
+</header>
+<main>
+  <section id="map-wrap">
+    <div id="live">
+      <b>Live current state</b> <span id="live-time"></span>
+      <button id="refresh-live" type="button">Refresh live</button>
+      <div id="live-rows">Loading live weather...</div>
+      <small>Live = Open-Meteo now, no key. Historical pins below are 2024 sample + live reports.</small>
+      <form id="area-form">
+        <input id="area-name" placeholder="Add any area, e.g. Kurigram" autocomplete="off">
+        <button type="submit">Add area</button>
+      </form>
+      <div id="area-result"></div>
+    </div>
+    <div id="map"></div>
+    <div id="filters">
+      <button data-need="all" class="active">All</button>
+      <button data-need="boat">Boat</button>
+      <button data-need="food">Food</button>
+      <button data-need="medicine">Medicine</button>
+      <button data-need="shelter">Shelter</button>
+      <button data-need="water">Water</button>
+    </div>
+    <div id="facts"></div>
+  </section>
+  <aside>
+    <h2>Ask in Bangla / Banglish / English</h2>
+    <form id="ask-form">
+      <input id="question" placeholder="Sunamganj e ekhon ki dorkar?" autocomplete="off">
+      <button type="submit">Ask</button>
+    </form>
+    <div id="answer"></div>
+    <div id="sources"></div>
+    <h2>Add a live report</h2>
+    <form id="report-form">
+      <input id="report-text" placeholder="Paste a post, e.g. Tahirpur e nouka dorkar, 20 family atka" autocomplete="off">
+      <button type="submit">Add to map</button>
+    </form>
+    <div id="report-result"></div>
+  </aside>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+requests
+numpy
+# Optional, only if you want real satellite .tif files later:
+# rasterio
+# Optional, only if you want ChromaDB instead of the built-in in-memory retrieval:
+# chromadb

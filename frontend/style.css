@@ -1,0 +1,29 @@
+body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #111; }
+header { background: #0b3d5c; color: #fff; padding: 14px 20px; }
+header h1 { margin: 0; font-size: 26px; }
+header p { margin: 4px 0 0; opacity: 0.9; }
+main { display: flex; gap: 16px; padding: 16px; flex-wrap: wrap; }
+#map-wrap { flex: 2; min-width: 320px; }
+#map { height: 480px; border-radius: 8px; }
+#filters { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+#filters button { padding: 6px 12px; border: 1px solid #0b3d5c; background: #fff; border-radius: 20px; cursor: pointer; }
+#filters button.active { background: #0b3d5c; color: #fff; }
+#facts { margin-top: 12px; background: #fff; padding: 12px; border-radius: 8px; }
+aside { flex: 1; min-width: 300px; background: #fff; padding: 16px; border-radius: 8px; height: fit-content; }
+#ask-form { display: flex; gap: 8px; }
+#ask-form input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+#ask-form button { padding: 10px 16px; background: #0b3d5c; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+#answer { white-space: pre-line; margin-top: 14px; line-height: 1.5; }
+#sources { margin-top: 12px; font-size: 13px; color: #444; }
+#live { background: #fff; padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+#live-rows { margin-top: 8px; line-height: 1.6; }
+#refresh-live { margin-left: 8px; padding: 4px 10px; cursor: pointer; }
+#report-form { display: flex; gap: 8px; margin-top: 8px; }
+#report-form input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
+#report-form button { padding: 10px 14px; background: #0b3d5c; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+#report-result { margin-top: 10px; font-size: 13px; }
+#area-form { display: flex; gap: 8px; margin-top: 10px; }
+#area-form input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 6px; }
+#area-form button { padding: 8px 12px; background: #0b3d5c; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+#area-result { margin-top: 8px; font-size: 13px; }
+#live-rows { max-height: 220px; overflow-y: auto; }
