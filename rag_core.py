@@ -14,19 +14,20 @@ CURRENT_WORDS = ["current", "today", "now", "ekhon", "ajke", "aaj", "live",
 
 
 def load_live_posts():
-    """Posts added during a live flood via POST /api/report. No restart needed."""
+    """Posts added during a live flood via POST /api/report from SQLite. No restart needed."""
     try:
-        with open(LIVE_POSTS_FILE, encoding="utf-8") as f:
-            posts = json.load(f)
+        from db import get_public_reports
+        posts = get_public_reports()
     except Exception:
         return []
     docs = []
     for p in posts:
         docs.append({"id": p["id"], "type": "social", "district": p["district"],
                      "upazila": p.get("upazila", ""), "need": p["need"],
-                     "urgency": p["urgency"], "lat": p.get("lat", 0), "lon": p.get("lon", 0),
-                     "text": p["text"], "source": "Live report " + p.get("time", ""),
-                     "time": p.get("time", "")})
+                     "urgency": p["urgency"], "status": p.get("status", "Unconfirmed"),
+                     "lat": p.get("lat", 0), "lon": p.get("lon", 0),
+                     "text": p["description"], "source": f"Live report ({p.get('status', 'Unconfirmed')}) " + p.get("created_at", ""),
+                     "time": p.get("created_at", "")})
     return docs
 
 
@@ -170,8 +171,9 @@ def answer(query):
             lines.append("REPORTS (2024 sample + live reports):")
         for need, items in needs.items():
             top = items[0]
+            status_tag = f" [{top['status']}]" if top.get("status") else ""
             lines.append(f"- {need.upper()}: {top['district']} ({top.get('upazila', '')}) - "
-                         f"{top['urgency']} urgency, {len(items)} report(s). {top['text']}")
+                         f"{top['urgency']} urgency{status_tag}, {len(items)} report(s). {top['text']}")
         sat = [d for d in docs if d["type"] == "satellite"]
         if sat:
             lines.append(f"Satellite: {sat[0]['text']}")
@@ -182,40 +184,66 @@ def answer(query):
 
 
 def map_data():
-    """Needs grouped for the Leaflet map: 2024 sample + live reports added via /api/report."""
+    """Needs grouped for the Leaflet map: 2024 sample + live reports from SQLite."""
     out = []
     for d in DOCS + load_live_posts():
         if d["type"] == "social":
             out.append({"id": d["id"], "district": d["district"], "upazila": d.get("upazila", ""),
-                        "need": d["need"], "urgency": d["urgency"], "lat": d["lat"],
-                        "lon": d["lon"], "text": d["text"], "time": d["time"]})
+                        "need": d["need"], "urgency": d["urgency"],
+                        "status": d.get("status", "Confirmed"),
+                        "lat": d["lat"], "lon": d["lon"],
+                        "text": d["text"], "time": d["time"]})
     return out
 
 
-def add_live_post(text):
-    """Extract district/need/urgency from a pasted post and save it to live_posts.json.
-    Returns the saved record, or None if no district/need could be found."""
-    import datetime
-    import uuid
+def add_live_post(district="", upazila="", need="", urgency="medium", description="", phone_private="", text=""):
+    """Save a structured public report (or extracted text) to SQLite.
+    Geocodes unknown districts via live_data.add_area(). Never returns phone_private."""
+    from db import add_report
+    from live_data import add_area, get_all_areas
     from social_extract import _all_districts, extract
-    info = extract(text)
-    if not info["district"] or not info["need"]:
+
+    if text and (not district or not need):
+        info = extract(text)
+        district = district or info["district"]
+        need = need or info["need"]
+        urgency = urgency or info["urgency"]
+        description = description or text
+
+    district_clean = district.strip()
+    need_clean = need.strip().lower()
+    urgency_clean = urgency.strip().lower() if urgency else "medium"
+    if urgency_clean not in ("critical", "high", "medium"):
+        urgency_clean = "medium"
+    if not district_clean or not need_clean:
         return None
-    lat, lon = _all_districts()[info["district"]]
-    posts = []
-    try:
-        with open(LIVE_POSTS_FILE, encoding="utf-8") as f:
-            posts = json.load(f)
-    except Exception:
-        posts = []
-    record = {"id": f"live-{uuid.uuid4().hex[:8]}", "district": info["district"].title(),
-              "upazila": info["district"].title(), "need": info["need"],
-              "urgency": info["urgency"], "lat": lat, "lon": lon, "text": text,
-              "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")}
-    posts.append(record)
-    with open(LIVE_POSTS_FILE, "w", encoding="utf-8") as f:
-        json.dump(posts, f, ensure_ascii=False, indent=2)
-    return record
+
+    all_dists = _all_districts()
+    key = district_clean.lower()
+    if key in all_dists:
+        lat, lon = all_dists[key]
+        district_title = district_clean.title()
+    else:
+        added = add_area(district_clean)
+        if added is None:
+            return None
+        lat, lon = added["lat"], added["lon"]
+        district_title = added["name"]
+
+    # Ensure custom area is also watched in live weather if not in defaults
+    if district_title not in get_all_areas():
+        add_area(district_title)
+
+    return add_report(
+        district=district_title,
+        upazila=upazila.strip() or district_title,
+        need=need_clean,
+        urgency=urgency_clean,
+        description=description.strip(),
+        phone_private=phone_private.strip(),
+        lat=lat,
+        lon=lon,
+    )
 
 
 if __name__ == "__main__":

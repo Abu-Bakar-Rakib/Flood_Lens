@@ -54,11 +54,8 @@ KNOWN_BD = {
 
 
 def load_custom_areas():
-    try:
-        with open(AREAS_FILE, encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return []
+    from db import get_custom_areas
+    return get_custom_areas()
 
 
 def get_all_areas():
@@ -120,10 +117,8 @@ def add_area(name):
     if coords is None:
         return None
     lat, lon = coords
-    custom = load_custom_areas()
-    custom.append({"name": clean, "lat": lat, "lon": lon})
-    with open(AREAS_FILE, "w", encoding="utf-8") as f:
-        json.dump(custom, f, ensure_ascii=False, indent=2)
+    from db import save_area
+    save_area(clean, lat, lon)
     # Clear the live cache so the new area is fetched on the next call.
     try:
         os.remove(CACHE_FILE)

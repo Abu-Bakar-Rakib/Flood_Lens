@@ -2,34 +2,41 @@
 
 # 🌊 FloodLens
 
-### *Multilingual Disaster-Response RAG & Live Crisis Map*
+### *Public Multilingual Disaster-Response RAG & Live Crisis Map*
 
 [![Eval](https://img.shields.io/badge/Eval-20%2F20%20(100%25)%20PASS-2ea44f?style=for-the-badge)](eval.py)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](api.py)
+[![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](db.py)
 [![Leaflet](https://img.shields.io/badge/Leaflet-199900?style=for-the-badge&logo=leaflet&logoColor=white)](frontend/app.js)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](requirements.txt)
-[![Offline Ready](https://img.shields.io/badge/Offline-Ready-0b3d5c?style=for-the-badge)](config.json)
 
-**Fusing live weather, satellite flood data, Bangla social posts, and official relief reports into one real-time map.**  
-Ask in **Bangla, Banglish, or English** — *which area needs boats, food, medicine, shelter, or clean water right now?*
+**Fusing live weather, satellite flood data, public relief reports, and official bulletins into one real-time crisis map.**  
+Anyone can report a need from their phone in **Bangla or English**, and everyone sees it on the map within seconds.
 
-[Quick Start](#-quick-start) • [Architecture](#-architecture) • [Evaluation](#-evaluation-100-pass) • [API](#-api-reference) • [Roadmap](#-roadmap)
+[How Anyone Uses It](#-how-anyone-uses-the-public-version) • [Quick Start](#-quick-start-localhost) • [Deploy](#-deploy-render--hugging-face-spaces) • [Evaluation](#-evaluation-100-pass) • [API](#-api-reference)
 
 </div>
 
 ---
 
-## ✨ Why FloodLens?
+## 📱 How Anyone Uses the Public Version
 
-During floods in Bangladesh, critical needs are scattered across **Bangla/Banglish social posts**, **satellite imagery**, **weather forecasts**, and **official bulletins**. FloodLens unifies them on a lightweight **FastAPI + Leaflet** dashboard—no Gradio, no Docker, no local LLM required.
-
-| Capability | What It Does |
-| :--- | :--- |
-| 🗣️ **Multilingual RAG Q&A** | Answers queries in **English, Bangla, and Banglish** with confidence scoring (`50%` / `70%` / `90%`). Works offline via templates or with **Gemini** (`gemini-2.0-flash`). |
-| 🌦️ **Live Weather & Risk** | Streams real-time temp, current rain, and 24h/72h forecasts from **Open-Meteo** (auto-fallback to `api.met.no` on rate limits), cached 10 min with stale-offline safety. |
-| 📍 **Dynamic Area Watching** | Starts with `Sunamganj`, `Sylhet`, `Netrokona` + **30+ built-in Bangladesh districts** offline + worldwide Open-Meteo geocoding persisted to `data/areas.json`. |
-| 🚨 **Zero-Restart Live Reports** | Paste any social post in the UI (or `POST /api/report`) to extract district, need, and urgency and drop a new pin onto the map immediately. |
-| 🗺️ **Interactive Crisis Map** | Color-coded urgency pins (`critical` / `high` / `medium`) with instant filters for **Boat**, **Food**, **Medicine**, **Shelter**, and **Water**. |
+1. **Open the public link on your phone or laptop.**
+2. **See live flood status & pins:**
+   - Top panel shows current temperature, rainfall (now / 24h / 72h), and flood risk (`low` / `medium` / `high`) per district.
+   - Map pins are color-coded by urgency: **Red = Critical**, **Orange = High**, **Green = Medium**.
+   - Map auto-refreshes every **60 seconds** (`Last updated: HH:MM`) so new reports appear for everyone without reloading.
+3. **Report a need (`সাহায্য চান / Report a Need`):**
+   - Pick your **District** (all 64 Bangladesh districts included) or type any place name.
+   - Enter **Upazila / Village**, tap what is needed (**Boat / Food / Medicine / Shelter / Clean Water**), choose **Urgency**, and write a short **Description** (min 10 characters).
+   - Optionally add your **Phone number** — it is stored privately in the database and **never shown on the public map**.
+   - Tap **Submit Report / রিপোর্ট পাঠান**. Your pin appears on the map immediately for all users.
+4. **Verification badges & filters:**
+   - **Unconfirmed** (yellow badge): 1 report for that district + need.
+   - **Confirmed** (green badge): 2 or more independent reports for the same district + need within 24 hours.
+   - Filter pins by **Need** (`Boat`, `Food`, `Medicine`, `Shelter`, `Clean Water`) and **Status** (`All`, `Confirmed`, `Unconfirmed`).
+5. **Ask questions in Bangla, Banglish, or English:**
+   - Example: `"Sunamganj e ekhon sobcheye beshi ki dorkar?"`, `"Tahirpur needs boat?"`, `"What is the current state in Sunamganj now?"`.
 
 ---
 
@@ -39,15 +46,18 @@ During floods in Bangladesh, critical needs are scattered across **Bangla/Bangli
 flowchart LR
     A[🌦️ Open-Meteo / met.no] --> D[live_data.py]
     B[🛰️ Sentinel-2 NDWI] --> E[satellite.py]
-    C[📱 Bangla / Banglish Posts] --> F[social_extract.py]
+    C[📱 Public Report Form] --> F[(SQLite floodlens.db)]
     D & E & F --> G[🧠 rag_core.py]
     G --> H[⚡ FastAPI api.py]
     H --> I[🗺️ Leaflet Dashboard]
 ```
 
+- **Shared Database (`floodlens.db`):** Built-in Python `sqlite3` stores `reports` and custom `areas` (auto-migrating `data/live_posts.json` and `data/areas.json` on first startup without deleting them). `data/sample_posts.json` and `data/flood_facts.json` remain read-only historical baselines.
+- **Spam & Privacy Guard:** Max 5 reports per IP per hour, minimum 10-character descriptions, and `phone_private` is stripped from all public API responses.
+
 ---
 
-## 🚀 Quick Start
+## 🚀 Quick Start (Localhost)
 
 ```bash
 cd "flood Lens"
@@ -68,6 +78,28 @@ Open **http://localhost:8000** in your browser.
 
 ---
 
+## 🌐 Deploy (Render & Hugging Face Spaces)
+
+### Option A: Render (Free Tier)
+1. Push this repository to GitHub.
+2. Go to [Render](https://render.com) → **New +** → **Web Service** → connect your repo.
+3. Configure:
+   - **Runtime:** `Python 3`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn api:app --host 0.0.0.0 --port $PORT` (or leave default, `Procfile` is included).
+4. Click **Create Web Service**. Render injects `PORT` automatically and serves your public URL.
+
+### Option B: Hugging Face Spaces
+1. Create a new Space on [Hugging Face Spaces](https://huggingface.co/spaces) and push all project files (`api.py`, `db.py`, `rag_core.py`, `live_data.py`, `satellite.py`, `social_extract.py`, `requirements.txt`, `config.json`, `Procfile`, `data/`, `frontend/`).
+2. In your Space **Settings → Variables**, set `PORT=7860` (Hugging Face Spaces exposes port `7860` by default).
+3. Use the start command from `Procfile`:
+   ```bash
+   uvicorn api:app --host 0.0.0.0 --port 7860
+   ```
+   `api.py` automatically reads `PORT` from the environment and binds to `0.0.0.0`.
+
+---
+
 ## 📊 Evaluation (`100%` PASS)
 
 ```bash
@@ -82,13 +114,6 @@ python eval.py
 GATE: PASS
 ```
 
-| Language | Score | Gate |
-| :--- | :---: | :---: |
-| **English** | `7 / 7` | ✅ |
-| **Bangla** | `7 / 7` | ✅ |
-| **Banglish** | `6 / 6` | ✅ |
-| **Total** | **`20 / 20 (100%)`** | **PASS** *(bar: 20/20)* |
-
 ---
 
 ## 🔌 API Reference
@@ -101,58 +126,11 @@ GATE: PASS
 | `GET` | `/health` | Service health check |
 | `GET` | `/api/live` | Current weather, 24h/72h rain & flood risk (`?force=true` to bypass cache) |
 | `POST` | `/api/refresh` | Force-refresh live weather cache |
-| `GET` | `/api/areas` | List all watched areas (defaults + custom) |
+| `GET` | `/api/areas` | List all watched areas (defaults + SQLite custom areas) |
 | `POST` | `/api/areas` | Add any area by name (`{"name": "Kurigram"}`) |
-| `GET` | `/api/map-data` | All social & live report pins for Leaflet |
+| `GET` | `/api/map-data` | Public pins with status (`Confirmed`/`Unconfirmed`), never includes phone numbers |
 | `GET` | `/api/flood-facts` | Sentinel-2 NDWI satellite flood statistics |
-| `POST` | `/api/report` | Extract structured need from text & pin to map (`{"text": "..."}`) |
+| `POST` | `/api/report` | Submit structured public report (`district`, `upazila`, `need`, `urgency`, `description`, `phone_private`) |
 | `POST` | `/api/ask` | Multilingual RAG Q&A (`{"question": "..."}`) |
 
 </details>
-
----
-
-## 📁 Project Structure
-
-<details>
-<summary><b>Click to expand file tree</b></summary>
-
-```text
-flood Lens/
-├── api.py                  # FastAPI server & static frontend mount
-├── rag_core.py             # In-memory retrieval, confidence scoring, Gemini + offline fallback
-├── live_data.py            # Open-Meteo & met.no weather fetcher, caching, geocoding
-├── social_extract.py       # Rule-based Bangla/Banglish/English need & urgency extractor
-├── satellite.py            # Sentinel-2 NDWI flood mask calculation + sample facts fallback
-├── eval.py                 # 20-question multilingual evaluation harness
-├── config.json             # Optional Gemini API key & model configuration
-├── requirements.txt        # Lightweight Python dependencies
-├── data/
-│   ├── sample_posts.json   # 12 labelled 2024 flood posts (EN / BN / Banglish)
-│   ├── flood_facts.json    # Sentinel-2 NDWI stats & FFWC / ReliefWeb reports
-│   ├── areas.json          # Runtime-added watched areas
-│   └── live_posts.json     # Runtime-added live social reports
-└── frontend/
-    ├── index.html          # Dashboard layout
-    ├── app.js              # Leaflet map, live weather, filters, Q&A, report forms
-    └── style.css           # Clean responsive styling
-```
-
-</details>
-
----
-
-## ⚠️ Data Sources & Limitations
-
-- **Live Weather:** Open-Meteo (primary) + `api.met.no` (fallback). Rain `>= 50 mm` (24h) or `>= 80 mm` (72h) flips a district to `high` flood risk.
-- **ReliefWeb & FFWC:** ReliefWeb v1 is decommissioned and v2 requires an approved `appname`; FFWC (`ffwc.gov.bd`) has no public API, so river-level bulletins are stored in `data/flood_facts.json`.
-- **Satellite Imagery:** `satellite.py` includes `compute_ndwi()` for real Sentinel-2 `.tif` bands; `data/flood_facts.json` provides verified sample facts when local `.tif` files are absent.
-
----
-
-## 🧭 Roadmap
-
-- [ ] Expand `data/sample_posts.json` with 200+ real 2024-flood social posts
-- [ ] Download real Sentinel-2 tiles for Sunamganj and run `satellite.compute_ndwi()`
-- [ ] Add ChromaDB in `rag_core.py` when the corpus scales past a few hundred docs
-- [ ] Deploy to Hugging Face Spaces / Render for public access

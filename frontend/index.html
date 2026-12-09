@@ -3,40 +3,94 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FloodLens - Bangla Disaster Response</title>
+<title>FloodLens - Public Disaster Response</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <header>
   <h1>FloodLens</h1>
-  <p>Satellite + Bangla posts + official reports &mdash; which area needs help right now?</p>
+  <p>Live weather + satellite + public relief reports &mdash; কোন এলাকায় এখন সাহায্য দরকার?</p>
 </header>
 <main>
   <section id="map-wrap">
     <div id="live">
-      <b>Live current state</b> <span id="live-time"></span>
-      <button id="refresh-live" type="button">Refresh live</button>
+      <div class="live-head">
+        <div><b>Live current state</b> <span id="live-time"></span></div>
+        <button id="refresh-live" type="button">Refresh live</button>
+      </div>
       <div id="live-rows">Loading live weather...</div>
-      <small>Live = Open-Meteo now, no key. Historical pins below are 2024 sample + live reports.</small>
+      <small>Live = Open-Meteo now, no key. Map pins update every 60s (<span id="map-updated">Last updated: --:--</span>).</small>
       <form id="area-form">
-        <input id="area-name" placeholder="Add any area, e.g. Kurigram" autocomplete="off">
+        <input id="area-name" placeholder="Add any area / এলাকা যোগ করুন (e.g. Kurigram)" autocomplete="off">
         <button type="submit">Add area</button>
       </form>
       <div id="area-result"></div>
     </div>
+
     <div id="map"></div>
-    <div id="filters">
-      <button data-need="all" class="active">All</button>
-      <button data-need="boat">Boat</button>
-      <button data-need="food">Food</button>
-      <button data-need="medicine">Medicine</button>
-      <button data-need="shelter">Shelter</button>
-      <button data-need="water">Water</button>
+
+    <div class="filter-bar">
+      <div id="filters" class="filter-group">
+        <button data-need="all" class="active" type="button">All</button>
+        <button data-need="boat" type="button">Boat / নৌকা</button>
+        <button data-need="food" type="button">Food / খাবার</button>
+        <button data-need="medicine" type="button">Medicine / ওষুধ</button>
+        <button data-need="shelter" type="button">Shelter / আশ্রয়</button>
+        <button data-need="water" type="button">Clean Water / পানি</button>
+      </div>
+      <div id="status-filters" class="filter-group">
+        <button data-status="all" class="active" type="button">All Status</button>
+        <button data-status="Confirmed" type="button">Confirmed</button>
+        <button data-status="Unconfirmed" type="button">Unconfirmed</button>
+      </div>
     </div>
+
     <div id="facts"></div>
   </section>
+
   <aside>
+    <h2>সাহায্য চান / Report a Need</h2>
+    <form id="report-form">
+      <label for="report-district">জেলা / District *</label>
+      <select id="report-district" required>
+        <option value="">-- জেলা বাছুন / Select District --</option>
+      </select>
+      <input id="report-district-custom" placeholder="অন্য জেলার বা এলাকার নাম লিখুন / Or type any place name" autocomplete="off">
+
+      <label for="report-upazila">উপজেলা / গ্রাম (Upazila / Village)</label>
+      <input id="report-upazila" placeholder="e.g. Tahirpur / তাহিরপুর" autocomplete="off">
+
+      <label>কী দরকার? / What is needed? *</label>
+      <div id="need-buttons" class="choice-grid">
+        <button type="button" data-value="boat" class="choice-btn">Boat / নৌকা</button>
+        <button type="button" data-value="food" class="choice-btn">Food / খাবার</button>
+        <button type="button" data-value="medicine" class="choice-btn">Medicine / ওষুধ</button>
+        <button type="button" data-value="shelter" class="choice-btn">Shelter / আশ্রয়</button>
+        <button type="button" data-value="water" class="choice-btn">Clean Water / পানি</button>
+      </div>
+      <input type="hidden" id="report-need" value="">
+
+      <label for="report-urgency">জরুরি অবস্থা / Urgency</label>
+      <select id="report-urgency">
+        <option value="critical">Critical / অতি জরুরি</option>
+        <option value="high">High / জরুরি</option>
+        <option value="medium" selected>Medium / মাঝারি</option>
+      </select>
+
+      <label for="report-description">বিস্তারিত / Description * (min 10 chars)</label>
+      <textarea id="report-description" rows="2" placeholder="e.g. 20 families stranded, need boat / ২০টি পরিবার আটকা, নৌকা দরকার" required></textarea>
+
+      <label for="report-phone">ফোন নম্বর / Phone number (Optional)</label>
+      <input id="report-phone" type="tel" placeholder="01XXXXXXXXX" autocomplete="off">
+      <small class="privacy-note">Private - only relief workers can see this, NOT shown on the public map. (গোপন - শুধু উদ্ধারকর্মীরা দেখবেন, ম্যাপে দেখানো হবে না)</small>
+
+      <button type="submit" id="report-submit">Submit Report / রিপোর্ট পাঠান</button>
+    </form>
+    <div id="report-result"></div>
+
+    <hr>
+
     <h2>Ask in Bangla / Banglish / English</h2>
     <form id="ask-form">
       <input id="question" placeholder="Sunamganj e ekhon ki dorkar?" autocomplete="off">
@@ -44,12 +98,6 @@
     </form>
     <div id="answer"></div>
     <div id="sources"></div>
-    <h2>Add a live report</h2>
-    <form id="report-form">
-      <input id="report-text" placeholder="Paste a post, e.g. Tahirpur e nouka dorkar, 20 family atka" autocomplete="off">
-      <button type="submit">Add to map</button>
-    </form>
-    <div id="report-result"></div>
   </aside>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
