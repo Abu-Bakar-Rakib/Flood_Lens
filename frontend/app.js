@@ -1,4 +1,5 @@
 let map, markers = [], allNeeds = [], currentFilter = "all", currentStatus = "all";
+let adminPassword = "", isAdmin = false; // memory-only, never stored in localStorage
 const colors = { critical: "red", high: "orange", medium: "green" };
 
 const BD_DISTRICTS_64 = [
@@ -65,25 +66,161 @@ function drawMarkers() {
   markers = [];
   allNeeds
     .filter(n => (currentFilter === "all" || n.need === currentFilter) &&
-                 (currentStatus === "all" || (n.status || "Confirmed") === currentStatus))
+                 (currentStatus === "all" || (n.verify_status || "Confirmed") === currentStatus))
     .forEach(n => {
-      const status = n.status || "Confirmed";
-      const badgeClass = status === "Confirmed" ? "badge-confirmed" : "badge-unconfirmed";
+      const vStatus = n.verify_status || "Confirmed";
+      const badgeClass = vStatus === "Confirmed" ? "badge-confirmed" : "badge-unconfirmed";
+      const safeId = escapeHtml(n.id);
+      const faded = Boolean(n.stale_48h);
+
+      let extraHtml = "";
+      if (n.is_live) {
+        if (faded) {
+          extraHtml += `<div class="stale-box"><b>Still needed? (48h+)</b><br>` +
+            `<button type="button" class="popup-btn btn-confirm" onclick="window.extendReport('${safeId}')">Yes, still needed</button> ` +
+            `<button type="button" class="popup-btn btn-resolve" onclick="window.resolveReport('${safeId}')">No, resolved</button></div>`;
+        } else {
+          extraHtml += `<div class="popup-actions">` +
+            `<button type="button" class="popup-btn btn-resolve" onclick="window.resolveReport('${safeId}')">Mark as Delivered / Resolved</button>`;
+          if (isAdmin) {
+            extraHtml += ` <button type="button" class="popup-btn btn-delete" onclick="window.deleteReport('${safeId}')">Delete</button>`;
+          }
+          extraHtml += `</div>`;
+        }
+        if (faded && isAdmin) {
+          extraHtml += `<div class="popup-actions"><button type="button" class="popup-btn btn-delete" onclick="window.deleteReport('${safeId}')">Delete</button></div>`;
+        }
+      }
+
       const m = L.circleMarker([n.lat, n.lon], {
         radius: 10,
         color: colors[n.urgency] || "gray",
-        fillOpacity: 0.75
+        opacity: faded ? 0.35 : 1.0,
+        fillOpacity: faded ? 0.3 : 0.75
       }).bindPopup(
         `<b>${escapeHtml(n.upazila || n.district)}, ${escapeHtml(n.district)}</b> ` +
-        `<span class="badge ${badgeClass}">${escapeHtml(status)}</span><br>` +
+        `<span class="badge ${badgeClass}">${escapeHtml(vStatus)}</span><br>` +
         `Need: <b>${escapeHtml(n.need)}</b> (${escapeHtml(n.urgency)})<br>` +
         `${escapeHtml(n.text)}<br>` +
-        `<small>${escapeHtml(n.time)}</small>`
+        `<small>${escapeHtml(n.time)}</small>` +
+        extraHtml
       );
       m.addTo(map);
       markers.push(m);
     });
 }
+
+window.resolveReport = async function(id) {
+  if (!confirm("Are you sure this need is fulfilled?")) return;
+  const res = await fetch(`/api/report/${encodeURIComponent(id)}/resolve`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ by: isAdmin ? "admin" : "reporter" })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    await refreshMapData();
+    if (document.getElementById("archive-view").style.display !== "none") {
+      loadArchive();
+    }
+  } else {
+    alert(data.error || "Could not resolve report.");
+  }
+};
+
+window.extendReport = async function(id) {
+  const res = await fetch(`/api/report/${encodeURIComponent(id)}/extend`, { method: "POST" });
+  const data = await res.json();
+  if (data.ok) {
+    await refreshMapData();
+  } else {
+    alert(data.error || "Could not extend report.");
+  }
+};
+
+window.deleteReport = async function(id) {
+  if (!isAdmin || !adminPassword) return;
+  if (!confirm("Permanently hide this report as fake/wrong?")) return;
+  const res = await fetch(`/api/report/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { "X-Admin-Password": adminPassword }
+  });
+  const data = await res.json();
+  if (data.ok) {
+    await refreshMapData();
+  } else {
+    alert(data.error || "Delete failed.");
+  }
+};
+
+async function loadArchive() {
+  const box = document.getElementById("archive-list");
+  box.textContent = "Loading archive...";
+  try {
+    const rows = await (await fetch("/api/reports/archive")).json();
+    if (!rows.length) {
+      box.innerHTML = "<p>No resolved reports yet.</p>";
+      return;
+    }
+    box.innerHTML = rows.map(r =>
+      `<div class="archive-item">` +
+      `<b>${escapeHtml(r.district)}</b> (${escapeHtml(r.upazila || r.district)}) &mdash; ` +
+      `<b>${escapeHtml(r.need)}</b> <span class="badge badge-confirmed">Resolved</span><br>` +
+      `${escapeHtml(r.description)}<br>` +
+      `<small>Resolved: ${escapeHtml(r.resolved_at)} (by ${escapeHtml(r.resolved_by || "reporter")})</small>` +
+      `</div>`
+    ).join("");
+  } catch (e) {
+    box.textContent = "Could not load archive.";
+  }
+}
+
+document.getElementById("tab-active").addEventListener("click", () => {
+  document.getElementById("tab-active").classList.add("active");
+  document.getElementById("tab-archive").classList.remove("active");
+  document.getElementById("active-view").style.display = "block";
+  document.getElementById("archive-view").style.display = "none";
+  setTimeout(() => map && map.invalidateSize(), 50);
+});
+
+document.getElementById("tab-archive").addEventListener("click", () => {
+  document.getElementById("tab-archive").classList.add("active");
+  document.getElementById("tab-active").classList.remove("active");
+  document.getElementById("active-view").style.display = "none";
+  document.getElementById("archive-view").style.display = "block";
+  loadArchive();
+});
+
+document.getElementById("admin-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pwd = document.getElementById("admin-password").value;
+  const msg = document.getElementById("admin-msg");
+  const res = await fetch("/api/admin/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: pwd })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    adminPassword = pwd;
+    isAdmin = true;
+    document.getElementById("admin-password").value = "";
+    document.getElementById("admin-form").style.display = "none";
+    document.getElementById("admin-active").style.display = "flex";
+    msg.textContent = "";
+    drawMarkers();
+  } else {
+    msg.textContent = data.error || "Invalid password";
+  }
+});
+
+document.getElementById("admin-logout").addEventListener("click", () => {
+  adminPassword = "";
+  isAdmin = false;
+  document.getElementById("admin-form").style.display = "flex";
+  document.getElementById("admin-active").style.display = "none";
+  drawMarkers();
+});
 
 document.querySelectorAll("#filters button").forEach(b => {
   b.addEventListener("click", () => {
@@ -180,7 +317,7 @@ document.getElementById("report-form").addEventListener("submit", async (e) => {
   });
   const data = await res.json();
   resultBox.textContent = data.ok
-    ? `Added: ${data.record.district} — ${data.record.need} (${data.record.urgency}) [${data.record.status}]`
+    ? `Added: ${data.record.district} — ${data.record.need} (${data.record.urgency}) [${data.record.verify_status}]`
     : data.error;
   if (data.ok) {
     document.getElementById("report-description").value = "";

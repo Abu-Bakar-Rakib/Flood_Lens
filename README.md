@@ -35,7 +35,11 @@ Anyone can report a need from their phone in **Bangla or English**, and everyone
    - **Unconfirmed** (yellow badge): 1 report for that district + need.
    - **Confirmed** (green badge): 2 or more independent reports for the same district + need within 24 hours.
    - Filter pins by **Need** (`Boat`, `Food`, `Medicine`, `Shelter`, `Clean Water`) and **Status** (`All`, `Confirmed`, `Unconfirmed`).
-5. **Ask questions in Bangla, Banglish, or English:**
+5. **Resolve, Archive, or Delete reports:**
+   - **Mark as Delivered / Resolved:** Click any live pin on the map and click **Mark as Delivered / Resolved** (after confirming). The pin disappears from the active map immediately and moves to the **Resolved / Archive** tab. Resolved reports are also excluded from `/api/ask` current-need answers.
+   - **48h / 72h Auto-Expiry:** Active reports older than 48 hours fade on the map and ask *"Still needed?"* (**Yes, still needed** extends 48h; **No, resolved** archives it). Reports unconfirmed after 72 hours auto-archive on the next map refresh.
+   - **Admin Delete (fake/wrong reports):** Enter `admin_password` from `config.json` (default `"change-me"` — change it before deploying) in the **Admin login** box in the header. **Delete** buttons will appear in popups (stored in memory only, never `localStorage`).
+6. **Ask questions in Bangla, Banglish, or English:**
    - Example: `"Sunamganj e ekhon sobcheye beshi ki dorkar?"`, `"Tahirpur needs boat?"`, `"What is the current state in Sunamganj now?"`.
 
 ---
@@ -131,6 +135,11 @@ GATE: PASS
 | `GET` | `/api/map-data` | Public pins with status (`Confirmed`/`Unconfirmed`), never includes phone numbers |
 | `GET` | `/api/flood-facts` | Sentinel-2 NDWI satellite flood statistics |
 | `POST` | `/api/report` | Submit structured public report (`district`, `upazila`, `need`, `urgency`, `description`, `phone_private`) |
+| `POST` | `/api/report/{id}/resolve` | Mark a report as resolved (`{"by": "reporter"}`) and move to archive |
+| `POST` | `/api/report/{id}/extend` | Extend a 48h+ active report for another 48 hours |
+| `DELETE` | `/api/report/{id}` | Admin-only soft delete (`X-Admin-Password` header or body `password`) |
+| `GET` | `/api/reports/archive` | List all resolved reports, newest first |
+| `POST` | `/api/admin/login` | Verify admin password against `config.json` |
 | `POST` | `/api/ask` | Multilingual RAG Q&A (`{"question": "..."}`) |
 
 </details>
