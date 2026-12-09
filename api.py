@@ -59,22 +59,29 @@ class ResolveRequest(BaseModel):
 
 
 class AdminLoginRequest(BaseModel):
+    email: str = ""
     password: str = ""
 
 
 class DeleteRequest(BaseModel):
+    email: str = ""
     password: str = ""
 
 
-def _check_admin(password: str) -> bool:
-    expected = os.environ.get("ADMIN_PASSWORD", "").strip()
-    if not expected:
-        try:
-            with open(os.path.join(BASE, "config.json"), encoding="utf-8") as f:
-                expected = json.load(f).get("admin_password", "")
-        except Exception:
-            expected = ""
-    return bool(expected) and password == expected
+def _check_admin(email: str, password: str) -> bool:
+    cfg = {}
+    try:
+        with open(os.path.join(BASE, "config.json"), encoding="utf-8") as f:
+            cfg = json.load(f)
+    except Exception:
+        cfg = {}
+    expected_email = os.environ.get("ADMIN_EMAIL", "").strip() or cfg.get("admin_email", "").strip()
+    expected_pwd = os.environ.get("ADMIN_PASSWORD", "").strip() or cfg.get("admin_password", "").strip()
+    if not expected_pwd:
+        return False
+    if expected_email and email.strip().lower() != expected_email.lower():
+        return False
+    return password == expected_pwd
 
 
 @app.get("/api/areas")
@@ -195,13 +202,15 @@ def extend_report_api(report_id: str):
 @app.delete("/api/report/{report_id}")
 def delete_report_api(
     report_id: str,
+    x_admin_email: Optional[str] = Header(default=None, alias="X-Admin-Email"),
     x_admin_password: Optional[str] = Header(default=None, alias="X-Admin-Password"),
     req: Optional[DeleteRequest] = Body(default=None),
 ):
     """Admin-only: mark a fake/wrong report as deleted."""
+    email = (x_admin_email or (req.email if req else "") or "").strip()
     pwd = (x_admin_password or (req.password if req else "") or "").strip()
-    if not _check_admin(pwd):
-        return JSONResponse(status_code=401, content={"ok": False, "error": "Unauthorized: invalid admin password."})
+    if not _check_admin(email, pwd):
+        return JSONResponse(status_code=401, content={"ok": False, "error": "Unauthorized: invalid admin email or password."})
     updated = delete_report(report_id)
     if updated is None:
         return JSONResponse(status_code=404, content={"ok": False, "error": "Report not found."})
@@ -216,9 +225,9 @@ def archive_reports_api():
 
 @app.post("/api/admin/login")
 def admin_login(req: AdminLoginRequest):
-    """Verify admin password against config.json."""
-    if not _check_admin(req.password.strip()):
-        return JSONResponse(status_code=401, content={"ok": False, "error": "Invalid admin password."})
+    """Verify admin email and password against env vars / config.json."""
+    if not _check_admin(req.email.strip(), req.password.strip()):
+        return JSONResponse(status_code=401, content={"ok": False, "error": "Invalid admin email or password."})
     return {"ok": True}
 
 

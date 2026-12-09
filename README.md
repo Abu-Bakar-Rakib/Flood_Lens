@@ -19,6 +19,17 @@ Anyone can report a need from their phone in **Bangla or English**, and everyone
 
 ---
 
+## 📱 How the New UI Works
+
+1. **Mobile-First & Desktop Two-Column Layout:** On phones, sections stack cleanly top-to-bottom (**Header → Live Weather Cards → Map → Filter Pills → Ask Box → Report Form**). On desktop (`>= 900px`), the map and filters take the left 65% while live weather cards, Q&A, and the report form sit in the right 35%.
+2. **Header & Live Pulse:** Displays `"FloodLens"` with the Bangla subtitle *"বন্যায় কোথায় কি দরকার, এখনই দেখুন"*, a pulsing green **Live** badge with `Last updated: HH:MM`, and a compact **Admin login** box.
+3. **Visual Live Weather Cards:** Each watched district appears as a card with large temperature, 24-hour rainfall (`mm`), and a colour-coded risk badge (**Low** green, **Medium** amber, **High** red) — horizontally scrollable on mobile and a grid on desktop.
+4. **Hero Map & Live Counts:** Shows an active summary (`"12 active needs — 4 critical"`) above the map, urgency-coloured pins with a clear legend (**Red = Critical**, **Orange = High**, **Green = Medium**), and large `44px+` pill filters with live counts (`All (12)`, `Boat (4)`, etc.).
+5. **Ask FloodLens & Quick Chips:** Tap any example chip (`"Where is food needed?"`, `"Tahirpur e nouka dorkar?"`, `"What is the current state now?"`) to fill the input, then view the answer, confidence badge, and sources.
+6. **Friendly Report Form:** Includes a 64-district dropdown (+ custom place input), large selectable **Need** cards, 3 large **Urgency** buttons, description, optional private phone field, and a friendly confirmation (`"Thank you! Your report is now on the map."`).
+
+---
+
 ## 📱 How Anyone Uses the Public Version
 
 1. **Open the public link on your phone or laptop.**
