@@ -19,6 +19,7 @@ html, body {
   margin: 0;
   padding: 0;
   overflow-x: hidden;
+  scroll-behavior: smooth;
   background: var(--bg);
   color: var(--text);
   font-family: "Inter", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
@@ -73,6 +74,37 @@ header {
   align-items: center;
   gap: 10px;
 }
+
+.header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.15s, transform 0.1s;
+}
+.nav-btn:hover { background: rgba(255, 255, 255, 0.24); }
+
+.nav-btn-urgent {
+  background: var(--red);
+  border-color: var(--red);
+}
+.nav-btn-urgent:hover { background: #b71c1c; border-color: #b71c1c; }
 
 .live-pill {
   display: inline-flex;

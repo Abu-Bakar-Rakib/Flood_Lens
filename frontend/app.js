@@ -440,6 +440,13 @@ document.getElementById("area-form").addEventListener("submit", async (e) => {
   }
 });
 
+document.getElementById("jump-ask").addEventListener("click", () => {
+  setTimeout(() => document.getElementById("question").focus(), 200);
+});
+document.getElementById("jump-report").addEventListener("click", () => {
+  setTimeout(() => document.getElementById("report-district").focus(), 200);
+});
+
 populateDistricts();
 loadAnnouncement();
 loadLive(false);
