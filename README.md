@@ -2,59 +2,176 @@
 
 # 🌊 FloodLens
 
-### *Public Multilingual Disaster-Response RAG & Live Crisis Map*
+### Public, Multilingual Disaster-Response RAG & Live Crisis Map
 
-[![Eval](https://img.shields.io/badge/Eval-20%2F20%20(100%25)%20PASS-2ea44f?style=for-the-badge)](eval.py)
+[![Evaluation](https://img.shields.io/badge/Evaluation-20%2F20%20PASS-2ea44f?style=for-the-badge)](eval.py)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](api.py)
 [![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](db.py)
 [![Leaflet](https://img.shields.io/badge/Leaflet-199900?style=for-the-badge&logo=leaflet&logoColor=white)](frontend/app.js)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](requirements.txt)
 
-**Fusing live weather, satellite flood data, public relief reports, and official bulletins into one real-time crisis map.**  
-Anyone can report a need from their phone in **Bangla or English**, and everyone sees it on the map within seconds.
+**Fusing live weather, satellite flood data, public relief reports, and official bulletins into one real-time crisis map.**
 
-[How Anyone Uses It](#-how-anyone-uses-the-public-version) • [Quick Start](#-quick-start-localhost) • [Deploy](#-deploy-render--hugging-face-spaces) • [Evaluation](#-evaluation-100-pass) • [API](#-api-reference)
+Anyone can report a need from a phone in **Bangla or English**, and everyone sees it on the map within seconds.
+
+<sub>“বন্যায় কোথায় কি দরকার, এখনই দেখুন”</sub>
+
+[Overview](#-overview) · [Interface](#-interface) · [Getting Started](#-quick-start) · [Deployment](#-deployment) · [API](#-api-reference)
+
+---
+
+<img width="1356" height="645" alt="FloodLens Desktop Dashboard" src="https://github.com/user-attachments/assets/b241cd10-24e5-4ec0-a2f7-ffeef134d6d5">
+
+</div>
+
+## 🌍 Overview
+
+**FloodLens** is a public crisis-management platform designed for fast, accessible flood reporting and verified disaster information across Bangladesh.
+
+It combines:
+
+- Real-time weather and rainfall observations
+- Sentinel-2 satellite flood indicators
+- Public community reports
+- Official flood bulletins
+- Multilingual retrieval-augmented question answering
+
+> 📱 Reports can be submitted from mobile or desktop in English, Bangla, or Banglish.
+
+---
+
+## ✨ Interface
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### Live Situation Dashboard
+
+- District-level weather cards
+- Temperature and 24/72-hour rainfall
+- Low, medium, and high flood-risk levels
+- Live community report counts
+- 60-second automatic map refresh
+
+</td>
+<td width="50%" valign="top">
+
+### Interactive Crisis Map
+
+- Urgency-coloured map pins
+- Need and status filtering
+- Confirmed and unconfirmed report labels
+- One-click report resolution
+- Public archive for delivered assistance
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Multilingual Assistant
+
+- Ask in English
+- Ask in Bangla
+- Ask in Banglish
+- Quick-question suggestions
+- Context-based answers
+
+</td>
+<td width="50%" valign="top">
+
+### Accessible Reporting
+
+- All 64 Bangladesh districts
+- Boat, food, medicine, shelter, and clean-water options
+- Three urgency levels
+- Minimum description length validation
+- Optional private contact number
+
+</td>
+</tr>
+</table>
+
+<div align="center">
+
+<img width="237" alt="FloodLens Mobile Interface" src="https://github.com/user-attachments/assets/c180a3c1-0d64-4ff9-875f-547633a8f8d2">
+<img width="468" alt="FloodLens Interface Details" src="https://github.com/user-attachments/assets/9c8ac2f0-7762-422c-a9a0-96ac553abb4e">
 
 </div>
 
 ---
-<img width="1356" height="645" alt="image" src="https://github.com/user-attachments/assets/b241cd10-24e5-4ec0-a2f7-ffeef134d6d5" />
-<img width="237" height="422" alt="image" src="https://github.com/user-attachments/assets/c180a3c1-0d64-4ff9-875f-547633a8f8d2" />
-<img width="468" height="214" alt="image" src="https://github.com/user-attachments/assets/9c8ac2f0-7762-422c-a9a0-96ac553abb4e" />
 
-## 📱 How the New UI Works
+## 📱 Public Usage
 
-1. **Mobile-First & Desktop Two-Column Layout:** On phones, sections stack cleanly top-to-bottom (**Header → Live Weather Cards → Map → Filter Pills → Ask Box → Report Form**). On desktop (`>= 900px`), the map and filters take the left 65% while live weather cards, Q&A, and the report form sit in the right 35%.
-2. **Header & Live Pulse:** Displays `"FloodLens"` with the Bangla subtitle *"বন্যায় কোথায় কি দরকার, এখনই দেখুন"*, a pulsing green **Live** badge with `Last updated: HH:MM`, and a compact **Admin login** box.
-3. **Visual Live Weather Cards:** Each watched district appears as a card with large temperature, 24-hour rainfall (`mm`), and a colour-coded risk badge (**Low** green, **Medium** amber, **High** red) — horizontally scrollable on mobile and a grid on desktop.
-4. **Hero Map & Live Counts:** Shows an active summary (`"12 active needs — 4 critical"`) above the map, urgency-coloured pins with a clear legend (**Red = Critical**, **Orange = High**, **Green = Medium**), and large `44px+` pill filters with live counts (`All (12)`, `Boat (4)`, etc.).
-5. **Ask FloodLens & Quick Chips:** Tap any example chip (`"Where is food needed?"`, `"Tahirpur e nouka dorkar?"`, `"What is the current state now?"`) to fill the input, then view the answer, confidence badge, and sources.
-6. **Friendly Report Form:** Includes a 64-district dropdown (+ custom place input), large selectable **Need** cards, 3 large **Urgency** buttons, description, optional private phone field, and a friendly confirmation (`"Thank you! Your report is now on the map."`).
+### 1. Open the application
 
----
+Open the public link from a phone or laptop.
 
-## 📱 How Anyone Uses the Public Version
+### 2. Review the live situation
 
-1. **Open the public link on your phone or laptop.**
-2. **See live flood status & pins:**
-   - Top panel shows current temperature, rainfall (now / 24h / 72h), and flood risk (`low` / `medium` / `high`) per district.
-   - Map pins are color-coded by urgency: **Red = Critical**, **Orange = High**, **Green = Medium**.
-   - Map auto-refreshes every **60 seconds** (`Last updated: HH:MM`) so new reports appear for everyone without reloading.
-3. **Report a need (`সাহায্য চান / Report a Need`):**
-   - Pick your **District** (all 64 Bangladesh districts included) or type any place name.
-   - Enter **Upazila / Village**, tap what is needed (**Boat / Food / Medicine / Shelter / Clean Water**), choose **Urgency**, and write a short **Description** (min 10 characters).
-   - Optionally add your **Phone number** — it is stored privately in the database and **never shown on the public map**.
-   - Tap **Submit Report / রিপোর্ট পাঠান**. Your pin appears on the map immediately for all users.
-4. **Verification badges & filters:**
-   - **Unconfirmed** (yellow badge): 1 report for that district + need.
-   - **Confirmed** (green badge): 2 or more independent reports for the same district + need within 24 hours.
-   - Filter pins by **Need** (`Boat`, `Food`, `Medicine`, `Shelter`, `Clean Water`) and **Status** (`All`, `Confirmed`, `Unconfirmed`).
-5. **Resolve, Archive, or Delete reports:**
-   - **Mark as Delivered / Resolved:** Click any live pin on the map and click **Mark as Delivered / Resolved** (after confirming). The pin disappears from the active map immediately and moves to the **Resolved / Archive** tab. Resolved reports are also excluded from `/api/ask` current-need answers.
-   - **48h / 72h Auto-Expiry:** Active reports older than 48 hours fade on the map and ask *"Still needed?"* (**Yes, still needed** extends 48h; **No, resolved** archives it). Reports unconfirmed after 72 hours auto-archive on the next map refresh.
-   - **Admin Delete (fake/wrong reports):** Enter `admin_password` from `config.json` (default `"change-me"` — change it before deploying) in the **Admin login** box in the header. **Delete** buttons will appear in popups (stored in memory only, never `localStorage`).
-6. **Ask questions in Bangla, Banglish, or English:**
-   - Example: `"Sunamganj e ekhon sobcheye beshi ki dorkar?"`, `"Tahirpur needs boat?"`, `"What is the current state in Sunamganj now?"`.
+The dashboard displays:
+
+- Current temperature
+- Rainfall for the present, 24-hour, and 72-hour periods
+- Flood risk: **low**, **medium**, or **high**
+- The latest community reports
+- The timestamp of the latest refresh
+
+| Indicator | Meaning |
+|:---:|---|
+| 🔴 | Critical |
+| 🟠 | High |
+| 🟢 | Medium |
+
+### 3. Submit a need
+
+Choose **সাহায্য চান / Report a Need**, then:
+
+1. Select a district or enter a custom place name.
+2. Enter the upazila or village.
+3. Select the required assistance.
+4. Choose the urgency level.
+5. Provide a description with at least 10 characters.
+6. Optionally enter a private phone number.
+
+The report becomes available to public map users immediately after submission.
+
+### 4. Understand report verification
+
+| Badge | Meaning |
+|---|---|
+| 🟡 Unconfirmed | One report for the district and need |
+| 🟢 Confirmed | Two or more independent reports for the same district and need within 24 hours |
+
+### 5. Filter live reports
+
+Reports can be filtered by:
+
+- **Need:** Boat, Food, Medicine, Shelter, Clean Water
+- **Status:** All, Confirmed, Unconfirmed
+
+### 6. Resolve or archive an assistance request
+
+- Open a map pin.
+- Select **Mark as Delivered / Resolved**.
+- Confirm the action.
+- The request disappears from the active map and appears in the archive.
+
+Reports older than 48 hours ask for confirmation:
+
+- **Yes, still needed** extends the report for another 48 hours.
+- **No, resolved** archives the report.
+- Unconfirmed reports expire after 72 hours.
+- Admins can permanently delete duplicate or invalid reports.
+
+### 7. Ask in your preferred language
+
+Examples:
+
+- “Sunamganj e ekhon sobcheye beshi ki dorkar?”
+- “Tahirpur needs boat?”
+- “What is the current state in Sunamganj now?”
 
 ---
 
@@ -70,71 +187,143 @@ flowchart LR
     H --> I[🗺️ Leaflet Dashboard]
 ```
 
-- **Shared Database (`floodlens.db`):** Built-in Python `sqlite3` stores `reports` and custom `areas` (auto-migrating `data/live_posts.json` and `data/areas.json` on first startup without deleting them). `data/sample_posts.json` and `data/flood_facts.json` remain read-only historical baselines.
-- **Spam & Privacy Guard:** Max 5 reports per IP per hour, minimum 10-character descriptions, and `phone_private` is stripped from all public API responses.
+| Component | Responsibility |
+|---|---|
+| `live_data.py` | Retrieves and caches live weather and rainfall data |
+| `satellite.py` | Processes Sentinel-2 NDWI flood indicators |
+| `db.py` | Stores reports and custom areas in SQLite |
+| `rag_core.py` | Builds multilingual retrieval-augmented responses |
+| `api.py` | Provides the FastAPI application and public/admin endpoints |
+| `frontend/app.js` | Runs the interactive dashboard and live map |
+
+### Data and privacy
+
+- **Shared database:** `floodlens.db` stores reports and custom areas.
+- **Automatic migration:** Existing JSON data is imported at first startup without deleting the original files.
+- **Spam protection:** Maximum of five reports per IP per hour.
+- **Validation:** Descriptions must contain at least 10 characters.
+- **Privacy:** `phone_private` is excluded from all public API responses.
 
 ---
 
-## 🚀 Quick Start (Localhost)
+## 🚀 Quick Start
+
+### Localhost
 
 ```bash
 cd "flood Lens"
 python -m venv .venv
+```
 
-# Windows
+#### Windows
+
+```bash
 .venv\Scripts\activate
-# macOS / Linux
-source .venv/bin/activate
+```
 
+#### macOS / Linux
+
+```bash
+source .venv/bin/activate
+```
+
+#### Install and run
+
+```bash
 pip install -r requirements.txt
 python api.py
 ```
 
-Open **http://localhost:8000** in your browser.
+Open:
 
-> **💡 Zero-Key Mode:** Leave `gemini_api_key` empty in `config.json` to run completely offline with the built-in template engine. Add a free Gemini API key anytime for LLM-generated answers.
+```text
+http://localhost:8000
+```
 
----
-
-## 🛡️ Admin Panel (`/admin`)
-
-A separate moderation dashboard is available at **`http://localhost:8000/admin`** (normal users on `/` never see admin controls):
-
-1. **Login:** Enter `admin_password` from `config.json` (or `ADMIN_PASSWORD` env var) and click **Login as Admin**. The token is kept in memory only and sent via `X-Admin-Password`.
-2. **Validate / Reject Reports:** New public reports start as **Pending** and stay hidden from the public map until an admin marks them **Valid**. Click **Invalid** to reject with a reason (`Duplicate`, `Fake`, `Wrong location`, `Not a flood need`, `Other`) and optional note.
-3. **Resolve, Edit, Delete & Merge Duplicates:**
-   - **Resolve** moves fulfilled reports to the archive and removes them from the public map.
-   - **Edit** corrects district, upazila, need, or urgency.
-   - **Merge duplicates** combines 2+ reports for the same district + need within 24h into one primary report.
-   - **Bulk actions** let you approve, reject, or resolve multiple checked rows at once.
-4. **Areas, Announcements, Spam Control & CSV Export:**
-   - Add or remove watched areas, publish a public alert banner (`POST /api/admin/announcement`), block/unblock abusive phones or IPs, export **Today's** or **All** reports as CSV (`/api/admin/export`), and review the last 20 actions in the **Audit Log** (`data/admin_log.json`).
+> **Zero-Key Mode:** Leave `gemini_api_key` empty in `config.json` to use the built-in template engine completely offline. A Gemini API key can be added later for LLM-generated answers.
 
 ---
 
-## 🌐 Deploy (Render & Hugging Face Spaces)
+## 🛡️ Admin Panel
 
-### Option A: Render (Free Tier)
-1. Push this repository to GitHub.
-2. Go to [Render](https://render.com) → **New +** → **Web Service** → connect your repo.
-3. Configure:
-   - **Runtime:** `Python 3`
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `uvicorn api:app --host 0.0.0.0 --port $PORT` (or leave default, `Procfile` is included).
-4. Click **Create Web Service**. Render injects `PORT` automatically and serves your public URL.
+A separate moderation dashboard is available at:
 
-### Option B: Hugging Face Spaces
-1. Create a new Space on [Hugging Face Spaces](https://huggingface.co/spaces) and push all project files (`api.py`, `db.py`, `rag_core.py`, `live_data.py`, `satellite.py`, `social_extract.py`, `requirements.txt`, `config.json`, `Procfile`, `data/`, `frontend/`).
-2. In your Space **Settings → Variables**, set `PORT=7860` (Hugging Face Spaces exposes port `7860` by default).
-3. Use the start command from `Procfile`:
-   ```bash
-   uvicorn api:app --host 0.0.0.0 --port 7860
-   ```
-   `api.py` automatically reads `PORT` from the environment and binds to `0.0.0.0`.
+```text
+http://localhost:8000/admin
+```
+
+Normal users never see administrative controls on `/`.
+
+### Authentication
+
+1. Enter the password from `config.json`.
+2. Alternatively, set the `ADMIN_PASSWORD` environment variable.
+3. The token remains in memory and is sent using the `X-Admin-Password` header.
+
+### Moderation tools
+
+- Validate or reject submitted reports
+- Resolve fulfilled requests
+- Edit district, upazila, need, or urgency
+- Merge duplicate reports
+- Perform bulk approval, rejection, and resolution
+- Add or remove watched areas
+- Publish public announcements
+- Block or unblock abusive phones and IP addresses
+- Export today’s reports or all reports as CSV
+- Review archived reports
+
+> ⚠️ Change the default `"change-me"` administrator password before deploying publicly.
 
 ---
 
-## 📊 Evaluation (`100%` PASS)
+## 🌐 Deployment
+
+### Option A — Render
+
+1. Push the repository to GitHub.
+2. Open **Render** and select **New + → Web Service**.
+3. Connect the FloodLens repository.
+4. Configure:
+
+```text
+Runtime:        Python 3
+Build Command:  pip install -r requirements.txt
+Start Command:  uvicorn api:app --host 0.0.0.0 --port $PORT
+```
+
+Render injects `PORT` automatically and publishes a public service URL.
+
+### Option B — Hugging Face Spaces
+
+1. Create a new Hugging Face Space.
+2. Push the project files:
+   - `api.py`
+   - `db.py`
+   - `rag_core.py`
+   - `live_data.py`
+   - `satellite.py`
+   - `social_extract.py`
+   - `requirements.txt`
+3. Set:
+
+```text
+PORT=7860
+```
+
+4. Start the service with:
+
+```bash
+uvicorn api:app --host 0.0.0.0 --port 7860
+```
+
+`api.py` automatically reads `PORT` from the environment and binds to `0.0.0.0`.
+
+---
+
+## 🧪 Evaluation
+
+Run the complete test suite:
 
 ```bash
 python eval.py
@@ -153,24 +342,24 @@ GATE: PASS
 ## 🔌 API Reference
 
 <details>
-<summary><b>Click to expand all endpoints</b></summary>
+<summary><b>View all endpoints</b></summary>
 
 | Method | Endpoint | Description |
-| :--- | :--- | :--- |
+|:---|:---|:---|
 | `GET` | `/health` | Service health check |
-| `GET` | `/api/live` | Current weather, 24h/72h rain & flood risk (`?force=true` to bypass cache) |
+| `GET` | `/api/live` | Live weather, rainfall, and flood risk |
 | `POST` | `/api/refresh` | Force-refresh live weather cache |
-| `GET` | `/api/areas` | List all watched areas (defaults + SQLite custom areas) |
-| `POST` | `/api/areas` | Add any area by name (`{"name": "Kurigram"}`) |
-| `GET` | `/api/map-data` | Public pins with status (`Confirmed`/`Unconfirmed`), never includes phone numbers |
-| `GET` | `/api/flood-facts` | Sentinel-2 NDWI satellite flood statistics |
-| `POST` | `/api/report` | Submit structured public report (`district`, `upazila`, `need`, `urgency`, `description`, `phone_private`) |
-| `POST` | `/api/report/{id}/resolve` | Mark a report as resolved (`{"by": "reporter"}`) and move to archive |
-| `POST` | `/api/report/{id}/extend` | Extend a 48h+ active report for another 48 hours |
-| `DELETE` | `/api/report/{id}` | Admin-only soft delete (`X-Admin-Password` header or body `password`) |
-| `GET` | `/api/reports/archive` | List all resolved reports, newest first |
-| `POST` | `/api/admin/login` | Verify admin password against `config.json` |
-| `POST` | `/api/ask` | Multilingual RAG Q&A (`{"question": "..."}`) |
+| `GET` | `/api/areas` | List watched and custom areas |
+| `POST` | `/api/areas` | Add a watched area |
+| `GET` | `/api/map-data` | Public map reports without phone numbers |
+| `GET` | `/api/flood-facts` | Satellite flood statistics |
+| `POST` | `/api/report` | Submit a structured public report |
+| `POST` | `/api/report/{id}/resolve` | Resolve and archive a report |
+| `POST` | `/api/report/{id}/extend` | Extend a report for another 48 hours |
+| `DELETE` | `/api/report/{id}` | Admin-only soft deletion |
+| `GET` | `/api/reports/archive` | List resolved reports |
+| `POST` | `/api/admin/login` | Verify the administrator password |
+| `POST` | `/api/ask` | Submit a multilingual RAG question |
 
 </details>
 
@@ -178,6 +367,13 @@ GATE: PASS
 
 ## 🤝 Contributing
 
-Anyone is welcome to contribute to **FloodLens**!  
-Fork the repo, make your changes, and open a **Pull Request (PR)** — all improvements, bug fixes, Bangla translations, and ideas are appreciated.
+Anyone is welcome to contribute to **FloodLens**.
 
+Fork the repository, make improvements, and open a pull request. Contributions may include:
+
+- Bug fixes
+- Feature improvements
+- Documentation updates
+- Bangla translations
+- Accessibility enhancements
+- Disaster-response integrations
